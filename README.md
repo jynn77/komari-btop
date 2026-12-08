@@ -4,6 +4,12 @@
 
 > 灵感来自 [wildalley/komari-theme-btop](https://github.com/wildalley/komari-theme-btop) 与 [aristocratos/btop](https://github.com/aristocratos/btop)：把它重做成严格对齐的字符网格版本，并接上 xiao.sh 同款字符水面。
 
+## 预览
+
+![fleet 视图](preview.png)
+
+![monitor 视图](preview-monitor.png)
+
 ## 视图
 
 顶栏三个热键页签，对应 btop 的三重终端视图：
