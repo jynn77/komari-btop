@@ -18,7 +18,7 @@ export function Meter({ value, width = 8, showValue = false, className = "" }: {
     <span className={`meter ${className}`} data-tier={tier}>
       <span className="meter-bracket">[</span>
       <span className="meter-fill">{fill}</span>
-      <span className="meter-track">{track}</span>
+      <span className="meter-track" data-water-pane>{track}</span>
       <span className="meter-bracket">]</span>
       {showValue ? <b className="meter-value">{Math.round(pct)}%</b> : null}
     </span>

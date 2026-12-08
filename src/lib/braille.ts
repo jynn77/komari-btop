@@ -133,13 +133,18 @@ export function blocks(values: readonly number[], width: number, max = 100): str
  * much dimmer ink, so the bar keeps a constant width.
  */
 const METER_CELL = "\u2586"
+// [patch] The empty part of a meter is open water, not a dimmed block: the cell
+// is left blank, so the pond behind the bar shows through and the bar reads as a
+// tank holding a water level. The character mask only claims non-space cells, so
+// a blank track is exactly the hole the water needs.
+const METER_TRACK = " "
 
 export function meterGlyphs(value: number, width: number): { fill: string; track: string; tier: number } {
   const pct = Math.min(100, Math.max(0, value))
   const cells = Math.round((pct / 100) * width)
   return {
     fill: METER_CELL.repeat(cells),
-    track: METER_CELL.repeat(Math.max(0, width - cells)),
+    track: METER_TRACK.repeat(Math.max(0, width - cells)),
     tier: pct >= 85 ? 3 : pct >= 65 ? 2 : pct >= 50 ? 1 : 0,
   }
 }

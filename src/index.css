@@ -64,7 +64,18 @@
   --t-up: #6b3fa0;
 
   --plate: rgba(235, 231, 238, 0.72);
-  --footer-plate: rgba(235, 231, 238, 0.95);
+  /* The status bar is a shelf of the same water, not a strip of paper. The page
+     is not `--bg`: the canvas floods the sheet with a blue veil, so a plate mixed
+     from the paper (`#ebe7ee`) came out lighter than everything around it and
+     read as a white band glued to the bottom. Mix from the veiled sheet instead —
+     one step deeper, so the bar still lands as a bar — and let a little of the
+     pond through: the glyphs behind it keep the strip in the same plane. */
+  --footer-plate: rgba(168, 188, 204, 0.86);
+  --footer-edge: rgba(26, 52, 68, 0.26);
+  /* Footer ink follows the plate, not the paper: `--dim` lavender on blue-grey
+     is ~2.5:1 at 11px, which is why the key hints used to disappear. */
+  --footer-ink: #33404a;
+  --footer-key: #4a5964;
   --select: rgba(111, 79, 142, 0.15);
 }
 
@@ -93,8 +104,20 @@
   --t-up: #6b3fa0;
 
   --plate: rgba(247, 245, 241, 0.72);
-  --footer-plate: rgba(247, 245, 241, 0.95);
   --select: rgba(15, 118, 110, 0.13);
+}
+
+/* The footer is the one element that cannot take its tone from the block above.
+   The app root republishes `data-mode` on `.terminal-app` but not `data-tone`,
+   and a custom property declared on an ancestor beats an inherited one — so
+   inside the app the warm sheet's values never land. Scope the bar's own ink to
+   the `data-tone` that only <html> carries, and the plate is right in both
+   sheets without repainting the panels (a separate bug, left alone here). */
+html[data-tone="paper"] .terminal-footer {
+  --footer-plate: rgba(179, 197, 203, 0.86);
+  --footer-edge: rgba(26, 52, 68, 0.24);
+  --footer-ink: #2f3b3d;
+  --footer-key: #47554f;
 }
 
 * { box-sizing: border-box; }
@@ -548,7 +571,7 @@ body {
   z-index: 3;
   width: 100%;
   background: var(--footer-plate);
-  border-top: 1px solid var(--frame-soft);
+  border-top: 1px solid var(--footer-edge, var(--frame-soft));
 }
 .footer-inner {
   display: flex;
@@ -557,14 +580,14 @@ body {
   max-width: 1520px;
   margin: 0 auto;
   padding: calc(var(--lh) * 0.35) calc(var(--cw) * 3);
-  color: var(--muted);
+  color: var(--footer-ink, var(--muted));
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
 }
-.footer-keys { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.footer-keys { color: var(--footer-key, var(--dim)); overflow: hidden; text-overflow: ellipsis; }
 .footer-message { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; }
-.footer-credit { margin-left: auto; color: var(--muted); }
+.footer-credit { margin-left: auto; color: var(--footer-key, var(--muted)); }
 
 /* ---- responsive -------------------------------------------------------- */
 

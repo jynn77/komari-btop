@@ -39,8 +39,15 @@ const AMBIENT_DARK = ["#4c4c4c", "#343434", "#242424", "#181818"];
 // metrics, so these sit only a step or two off the paper.
 // The calm field carries the same water tint as the body it floats on — a grey
 // ramp on a blue pond reads as dust on the surface.
-const AMBIENT_LAVENDER = ["#b6cbd6", "#c2d3dc", "#cfdce2", "#dde6ea"];
+const AMBIENT_LAVENDER = ["#a6c0ce", "#b6cad5", "#c5d5dd", "#d3dfe5"];
 const AMBIENT_PAPER = ["#c9d5d6", "#d4dee0", "#e0e7e9", "#ecf0f1"];
+// [patch] Water seen through a slot — the empty half of a meter. The calm field
+// is deliberately almost the same colour as the sheet, which is right for a
+// background but wrong for a 14-cell window: inside a bar the water has to be
+// legible, so a pane gets its own ramp, a step deeper than the field it sits in.
+const PANE_DARK = ["#4a90a6", "#44869b", "#3e7c90", "#387285"];
+const PANE_LAVENDER = ["#5a8aa2", "#6390a8", "#6c96ad", "#759cb2"];
+const PANE_PAPER = ["#68919f", "#7098a5", "#789eab", "#80a4b1"];
 // ESM live bindings: importers read the current palette on each frame.
 export let WATER_CREST_HEX = CREST_DARK;
 export let WATER_TROUGH_HEX = TROUGH_DARK;
@@ -50,6 +57,9 @@ export let AMBIENT_HEX = AMBIENT_DARK;
 // the plane, so they stay at 1; on paper a full-strength body is a black slab
 // lying across the metrics, so they read through the water instead.
 export let SCENE_ALPHA = 1;
+// [patch] The pane ramp above, kept as a live binding for the same reason as the
+// rest: the renderer reads it per frame, not once at boot.
+export let PANE_HEX = PANE_DARK;
 // [patch] The body of the water. On ink the floor *is* the water, so there is
 // nothing to paint; on paper the sheet is the paper, which left a white koi with
 // nothing to sit on — it had been recoloured to ink for exactly that reason.
@@ -102,6 +112,7 @@ export function setWaterTheme(mode: WaterMode): void {
   BASE_SCENE = dark ? 1 : 0.92;
   POND_BG_HEX = BASE_BG;
   WATER_VEIL = dark ? null : mode === "paper" ? VEIL_PAPER : VEIL_LAVENDER;
+  PANE_HEX = dark ? PANE_DARK : mode === "paper" ? PANE_PAPER : PANE_LAVENDER;
   SCENE_SHADOW = dark ? null : "rgba(26, 52, 68, 0.42)";
   setPondTuning({});
 }

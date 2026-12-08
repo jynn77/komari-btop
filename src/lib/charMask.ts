@@ -13,6 +13,12 @@ import { type CharMetrics } from "./charGrid"
 export const CELL_WATER = 0
 export const CELL_TEXT = 1
 export const CELL_HALO = 2
+/**
+ * A pane is a hole the *design* makes on purpose: the empty half of a meter.
+ * Water is drawn there at full strength with its own ramp, so a bar reads as a
+ * slot cut into the pond instead of a faded progress track.
+ */
+export const CELL_PANE = 3
 
 const GAP_FILL = 2 // bridge runs of blank cells shorter than this between words
 const HALO_SPAN = 1 // dim water characters this many cells either side of a word
@@ -172,6 +178,27 @@ export class CharMask {
       const opaque = (s.background && s.background !== "transparent") ||
         (s.backgroundColor && s.backgroundColor !== "transparent") || !!s.border
       if (opaque) mark(el.getBoundingClientRect())
+    }
+
+    // 4b. Panes: the empty half of a meter is a window, not a gap. It overrides
+    //     the halo (the fill's halo must not eat the water it frames), but never
+    //     the text itself.
+    for (const el of this.root.querySelectorAll<HTMLElement>("[data-water-pane]")) {
+      const r = el.getBoundingClientRect()
+      if (r.width <= 0.5 || r.height <= 0.5) continue
+      // `mark()` pads every word by a quarter cell so glyph edges are not clipped.
+      // That padding would eat the first and last cell of a pane, which is exactly
+      // the cell the waterline is measured against — so a pane maps on its own
+      // bounds and wins over text: a glyph behind a thin bracket is invisible, a
+      // missing cell of water is not.
+      const x0 = clamp(Math.round((r.left - base.left) / cw), 0, cols - 1)
+      const x1 = clamp(Math.round((r.right - base.left) / cw) - 1, 0, cols - 1)
+      const y0 = clamp(Math.floor((r.top - base.top + lh * 0.25) / lh), 0, rows - 1)
+      const y1 = clamp(Math.floor((r.bottom - base.top - lh * 0.25) / lh), 0, rows - 1)
+      if (x1 < x0) continue
+      for (let y = y0; y <= y1; y += 1) {
+        for (let x = x0; x <= x1; x += 1) mask[y * cols + x] = CELL_PANE
+      }
     }
 
     // 5. Dilate: fill short gaps between words on the same line, and add a

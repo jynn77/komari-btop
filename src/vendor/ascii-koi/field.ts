@@ -1,6 +1,6 @@
 // Canvas renderer: draws a scene (the water, or water plus whatever swims in it) as
 // monospace glyphs on a canvas, sized to its box, driven by the pointer.
-import { AMBIENT_CP, AMBIENT_HEX, DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, SCENE_ALPHA, SCENE_SHADOW, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, WATER_VEIL, waterBucket } from "./pond.ts";
+import { AMBIENT_CP, AMBIENT_HEX, DOWN_AMP, MOVE_AMP, PANE_HEX, POND_BG_HEX, Pond, SCENE_ALPHA, SCENE_SHADOW, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, WATER_VEIL, waterBucket } from "./pond.ts";
 import { AmbientField } from "./ambient.ts";
 
 // one glyph and its CSS color; scenes return shared instances, so a frame allocates nothing
@@ -96,10 +96,13 @@ export function setWaterGlyphs(): void {
   // ramp, band for band (`x` #4c4c4c down to `:` #181818) — every band draws,
   // so calm water is a dense field rather than scattered dots.
   AMBIENT = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[i] }));
+  PANE = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: PANE_HEX[i] }));
 }
 // [patch] Ambient surface glyphs — xiao.sh's `x + ; :` on the neutral grey
 // ramp. Band 0 (calm) draws the strongest tone, so the whole field is populated.
 let AMBIENT: Glyph[] = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[i] }));
+// [patch] The same `x + ; :` field in the pane ink — water inside a meter.
+let PANE: Glyph[] = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: PANE_HEX[i] }));
 const STILL_MS = 6000; // a reduced-motion still shows the scene this far in (koi have swum in)
 
 // Mount on a <canvas>, or on any element (a canvas is added that fills it). The grid follows
@@ -222,7 +225,9 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
             // every band draws — band 0 is the muted `;` base, so calm water is
             // a dense field of ink-green/grey characters, not scattered dots.
             const a = ambientField.tone(x, y);
-            g = AMBIENT[a];
+            // 3 = pane: a meter's empty half. Same glyphs, deeper ink, so the
+            // bar holds water you can actually see instead of a blank slot.
+            g = cell === 3 ? PANE[a] : AMBIENT[a];
           } else continue;
         }
         if (!g) continue;
