@@ -29,6 +29,8 @@ export interface Scene {
 export interface CharMaskLike {
   mask: Uint8Array
   tones: Uint8Array
+  /** 1 where a halo cell belongs to a blank run wide enough to be a channel. */
+  open: Uint8Array
   cols: number
   rows: number
   refresh(cols: number, rows: number, now: number): void

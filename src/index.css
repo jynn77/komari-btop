@@ -415,7 +415,11 @@ body {
     6ch                     /* load  */
     7ch                     /* up    */
     minmax(0, 1fr);         /* slack, so the columns keep their width on a wide screen */
-  column-gap: 2ch;
+  /* 3ch, not 2: the gap has to hold three characters of open water at every
+     viewport width. `charMask` rounds a word's edges into the grid, so a 2ch
+     gap sometimes collapses to two blank cells and the channel disappears;
+     3ch always leaves at least three. */
+  column-gap: 3ch;
   align-items: baseline;
   min-height: var(--lh);
   white-space: nowrap;
@@ -597,10 +601,21 @@ body {
 @media (max-width: 1180px) {
   .hosts-head,
   .host-row {
+    /* The 3ch channel costs 8ch across the row. It comes from `load`, which is
+       hidden at this width but still held a 6ch track (plus its two gaps) of
+       empty space — zero it out rather than pay for it twice. */
     grid-template-columns:
-      3ch minmax(14ch, 20ch) 5ch 15ch 15ch 15ch 18ch 7ch minmax(0, 1fr);
+      3ch minmax(14ch, 20ch) 5ch 15ch 15ch 15ch 17ch 0 minmax(0, 1fr);
   }
+  .terminal-shell { padding-left: calc(var(--cw) * 2); padding-right: calc(var(--cw) * 2); }
   .c-load { display: none; }
+}
+
+/* Under 1000 the row cannot hold the 3ch channels and every column at once.
+   Uptime is the least load-bearing value here, and it is already gone below
+   820, so it goes first. */
+@media (max-width: 1000px) {
+  .c-up { display: none; }
 }
 
 @media (max-width: 960px) {
