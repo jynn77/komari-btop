@@ -29,7 +29,7 @@
   --m-cool: #59b8f2;
   --m-warn: #f5d64a;
   --m-hot: #ff5f5f;
-  --m-track: #35636f;
+  --m-track: #1f3d45;
 
   --t-down: #5ad98d;
   --t-up: #b48cff;
@@ -86,7 +86,10 @@ body {
 .pond-canvas {
   position: fixed;
   inset: 0;
-  width: 100%;
+  /* Viewport width including the reserved scrollbar gutter: the page's text
+     column stops at the gutter, the water runs under it, so the surface never
+     ends in a visible seam along the right edge. */
+  width: 100vw;
   height: 100%;
   z-index: 0;
   pointer-events: none;

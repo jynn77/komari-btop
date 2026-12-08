@@ -46,8 +46,10 @@ function resample(values: readonly number[], n: number): number[] {
 /**
  * Braille plot: `cols` glyph cells wide, `rows` text lines tall (so the picture
  * is 2*cols × 4*rows dots). Returns one string per text line, all exactly `cols`
- * characters wide — blank cells are spaces, not dots, so the plot keeps the
- * panel's background.
+ * characters wide. A cell with no dots is a plain space, not U+2800: the pond's
+ * text mask reads every non-space glyph as content and clears the water behind
+ * it, so blank braille cells would black out the whole plot box instead of
+ * letting the fish swim through the empty part of the graph.
  */
 export function braille(values: readonly number[], cols: number, rows: number, max = 100): string[] {
   const width = Math.max(0, Math.floor(cols))
@@ -69,7 +71,7 @@ export function braille(values: readonly number[], cols: number, rows: number, m
           if (dots - (r * 4 + d) <= columnFill) bits |= DOTS[col][d]
         }
       }
-      line += String.fromCharCode(BLANK + bits)
+      line += bits ? String.fromCharCode(BLANK + bits) : " "
     }
     lines.push(line)
   }
@@ -93,13 +95,21 @@ export function blocks(values: readonly number[], width: number, max = 100): str
 /**
  * Vertical meter: filled cells, a track, and the load ramp the theme uses
  * everywhere — calm / cool (>=50) / warn (>=65) / hot (>=85).
+ *
+ * `▆` is the only glyph: the lower three-quarters of a cell, so a run of them
+ * reads as one solid bar with a flat base and leaves a sliver of sky above it —
+ * unlike `█`/`░`, which fill the cell and turned the meters into heavy blocks
+ * that swallowed the water. The empty part of the track is the same glyph in a
+ * much dimmer ink, so the bar keeps a constant width.
  */
+const METER_CELL = "\u2586"
+
 export function meterGlyphs(value: number, width: number): { fill: string; track: string; tier: number } {
   const pct = Math.min(100, Math.max(0, value))
   const cells = Math.round((pct / 100) * width)
   return {
-    fill: "█".repeat(cells),
-    track: "░".repeat(Math.max(0, width - cells)),
+    fill: METER_CELL.repeat(cells),
+    track: METER_CELL.repeat(Math.max(0, width - cells)),
     tier: pct >= 85 ? 3 : pct >= 65 ? 2 : pct >= 50 ? 1 : 0,
   }
 }
