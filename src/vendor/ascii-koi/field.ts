@@ -1,6 +1,6 @@
 // Canvas renderer: draws a scene (the water, or water plus whatever swims in it) as
 // monospace glyphs on a canvas, sized to its box, driven by the pointer.
-import { AMBIENT_CP, AMBIENT_HEX, DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, waterBucket } from "./pond.ts";
+import { AMBIENT_CP, AMBIENT_HEX, DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, SCENE_ALPHA, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, waterBucket } from "./pond.ts";
 import { AmbientField } from "./ambient.ts";
 
 // one glyph and its CSS color; scenes return shared instances, so a frame allocates nothing
@@ -39,10 +39,9 @@ export interface GridMetrics { cw: number; lh: number; font: string }
 // by the node row they belong to: 1 ok, 2 warn, 3 hot, 4 offline.
 const HALO_COLORS = ["", "#3f7a58", "#8a5a28", "#8f4230", "#4a5750"]
 const HALO_ALPHA = 0.74
-// [patch] Scene glyphs (the koi) are drawn at full strength. Dimming them made
-// them read as debris in the water rather than fish — the pond is supposed to
-// have something living in it.
-const SCENE_ALPHA = 1
+// [patch] Scene glyphs (the koi) are drawn at full strength on ink. Dimming
+// them made them read as debris in the water; on paper the reverse is true, so
+// the alpha lives with the palette (pond.ts SCENE_ALPHA) and follows the theme.
 
 export interface MountOptions {
   // glyph size in CSS px (default 14)
@@ -220,9 +219,16 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
           } else continue;
         }
         if (!g) continue;
+        // A koi that touches the halo around a word is not drawn at all: at any
+        // alpha a block of `#` next to a number reads as a strikethrough, and
+        // the text is in front of the water anyway.
+        if (cell === 2 && fromScene) continue;
         if (cell === 2) {
           // Halo: dim the water around words, and tint it with the node row's
-          // status so the data bleeds into the surface.
+          // status so the data bleeds into the surface. A koi in the halo keeps
+          // its own colour — tinting a fish green is what made the body read as
+          // a strikethrough across the table rows — and it fades hard so it
+          // slips past the text instead of lying on top of it.
           const tone = cm!.tones[y * cols + x];
           ctx.globalAlpha = HALO_ALPHA;
           ctx.fillStyle = HALO_COLORS[tone] || g.color;

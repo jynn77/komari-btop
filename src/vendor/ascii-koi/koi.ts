@@ -15,8 +15,9 @@ export const C_SUMI = 6; // Sanke's small black markings — dark slate
 export const C_PAD = 7;
 export const C_PETAL = 8;
 export const C_FLOWER = 9;
-// [patch] Two palettes: dark keeps the original pale koi on ink water; light
-// inverts to an ink-and-vermilion koi so it stays legible on warm paper.
+// [patch] A palette per sheet: dark keeps the original pale koi on ink water,
+// and each paper gets its own ink — violet on the lavender sheet, sepia on the
+// warm one — so the fish belongs to the page instead of being pasted on it.
 const PAL_DARK = [
   "#000000", // index 0 = transparent, never drawn
   "#eef2f5",
@@ -29,14 +30,26 @@ const PAL_DARK = [
   "#f3a8c8",
   "#f2d36b",
 ];
-const PAL_LIGHT = [
+const PAL_LAVENDER = [
   "#000000",
-  "#33312d", // body base — ink, so the fish reads on paper
-  "#6b665c",
-  "#c8623f", // vermilion
-  "#9e3d24",
-  "#f5f4f1", // eye — light, on the dark body
-  "#1c1a17",
+  "#4a4257", // body base — grey violet: on paper a pure ink body out-shouts the text
+  "#726a82",
+  "#c05a3a", // vermilion
+  "#9c3a22",
+  "#241d2e", // eye — ink: the body is a grey-violet wash, so the eye is what still reads as a fish
+  "#191320",
+  "#5f8a52",
+  "#d98aa8",
+  "#c9a227",
+];
+const PAL_PAPER = [
+  "#000000",
+  "#443d31", // body base — sepia ink for the warm sheet
+  "#6b6355",
+  "#bf5a37", // vermilion
+  "#993a22",
+  "#1f1b16", // eye
+  "#16130f",
   "#5f8a52",
   "#d98aa8",
   "#c9a227",
@@ -163,8 +176,8 @@ let FULL_GLYPH = glyphs(CP_FULL);
 let HALF_GLYPH = glyphs(CP_HALF);
 let EYE_GLYPH: Glyph = { ch: String.fromCharCode(CP_EYE), color: PAL_HEX[C_EYE] };
 // [patch] Rebuild the shared glyphs when the host switches its palette.
-export function setKoiTheme(dark: boolean): void {
-  PAL_HEX = dark ? PAL_DARK : PAL_LIGHT;
+export function setKoiTheme(mode: "dark" | "lavender" | "paper"): void {
+  PAL_HEX = mode === "dark" ? PAL_DARK : mode === "paper" ? PAL_PAPER : PAL_LAVENDER;
   FULL_GLYPH = glyphs(CP_FULL);
   HALF_GLYPH = glyphs(CP_HALF);
   EYE_GLYPH = { ch: String.fromCharCode(CP_EYE), color: PAL_HEX[C_EYE] };

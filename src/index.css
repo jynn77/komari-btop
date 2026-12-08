@@ -39,31 +39,62 @@
   --select: rgba(63, 224, 208, 0.16);
 }
 
-/* btop++ light: the lavender paper from its own screenshot. */
+/* btop++ light: the lavender paper from its own screenshot. The hues stay —
+   the values are pulled in so the sheet is a sheet and not a grey fog: rules,
+   muted labels and meter tracks all had to clear the paper to enclose a panel. */
 [data-mode="light"] {
   --bg: #ebe7ee;
-  --ink: #2f2a3a;
-  --bright: #16111f;
-  --muted: #6d6379;
-  --dim: #9b91a7;
+  --ink: #2c2536;
+  --bright: #14101d;
+  --muted: #60566c;
+  --dim: #8b8098;
 
-  --frame: #a99ab8;
-  --frame-soft: #c6bccf;
-  --accent: #7c5c99;
+  --frame: #9c8bb0;
+  --frame-soft: #bfb4cc;
+  --accent: #6f4f8e;
   --accent-dim: #b9a8c9;
 
-  --m-ok: #3f8f5f;
-  --m-cool: #4a6fb5;
-  --m-warn: #a8791a;
-  --m-hot: #c0392b;
-  --m-track: #d8cfdf;
+  --m-ok: #338a5b;
+  --m-cool: #43669f;
+  --m-warn: #9d6d14;
+  --m-hot: #b8362a;
+  --m-track: #d5cbe0;
 
   --t-down: #2f7a52;
   --t-up: #6b3fa0;
 
-  --plate: rgba(235, 231, 238, 0.7);
+  --plate: rgba(235, 231, 238, 0.72);
   --footer-plate: rgba(235, 231, 238, 0.95);
-  --select: rgba(124, 92, 153, 0.16);
+  --select: rgba(111, 79, 142, 0.15);
+}
+
+/* The second sheet: warm paper with ink-teal rules, for people who find the
+   lavender too sweet. Same structure, a sheet that is actually lighter than the
+   water, and rules dark enough to enclose a panel. */
+[data-mode="light"][data-tone="paper"] {
+  --bg: #f7f5f1;
+  --ink: #2a2e31;
+  --bright: #101315;
+  --muted: #5a6368;
+  --dim: #878e94;
+
+  --frame: #4a7478;
+  --frame-soft: #adc0be;
+  --accent: #0f766e;
+  --accent-dim: #8ebbb5;
+
+  --m-ok: #2c8a57;
+  --m-cool: #2f6cb4;
+  --m-warn: #a4710f;
+  --m-hot: #bf3a2b;
+  --m-track: #ded8ca;
+
+  --t-down: #2c8a57;
+  --t-up: #6b3fa0;
+
+  --plate: rgba(247, 245, 241, 0.72);
+  --footer-plate: rgba(247, 245, 241, 0.95);
+  --select: rgba(15, 118, 110, 0.13);
 }
 
 * { box-sizing: border-box; }
@@ -97,8 +128,9 @@ body {
 }
 /* On paper the pond is pale grey ink, not a wash: a light multiply turned the
    whole page into a grey fog that swallowed the text. */
-[data-mode="light"] .pond-canvas { opacity: 0.16; }
-[data-mode="light"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 66%, rgba(90,70,110,0.10) 100%); }
+[data-mode="light"] .pond-canvas { opacity: 0.9; }
+[data-mode="light"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 66%, rgba(76,58,96,0.12) 100%); }
+[data-mode="light"][data-tone="paper"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 66%, rgba(38,58,52,0.10) 100%); }
 [data-mode="light"] .crt-scanlines { display: none; }
 
 .crt-scanlines, .crt-vignette { position: fixed; inset: 0; pointer-events: none; }
@@ -318,6 +350,11 @@ body {
 .plot-row[data-depth="2"] { opacity: 0.82; }
 .plot-row[data-depth="3"] { opacity: 1; }
 .plot-row[data-depth="4"] { opacity: 1; }
+/* Fading a dot on paper turns it into a smudge, not depth: the far column has
+   to stay legible as data, so the low end is raised rather than dropped. */
+[data-mode="light"] .plot-row[data-depth="0"] { opacity: 0.7; }
+[data-mode="light"] .plot-row[data-depth="1"] { opacity: 0.84; }
+[data-mode="light"] .plot-row[data-depth="2"] { opacity: 0.93; }
 
 /* ---- fleet ------------------------------------------------------------- */
 
@@ -368,6 +405,8 @@ body {
   outline: none;
 }
 .host-row:hover { background: rgba(255, 255, 255, 0.03); }
+/* A white wash is invisible on paper: hover has to darken instead. */
+[data-mode="light"] .host-row:hover { background: rgba(24, 32, 34, 0.045); }
 .host-row[data-active="on"] { background: var(--select); }
 .host-row[data-active="on"] .c-name { color: var(--bright); }
 .host-row[data-offline="on"] { color: var(--dim); }

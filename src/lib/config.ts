@@ -9,12 +9,15 @@ export const VERSION = (manifest as { version?: string }).version ?? "0.0.0"
 export type Config = {
   site_title: string
   color_mode: "dark" | "light"
+  light_tone: "lavender" | "paper"
   show_aggregate: boolean
   footer: string
   show_price: boolean
   show_ping: boolean
   ping_hours: "1" | "6" | "24"
   pond: boolean
+  pond_water: "faint" | "normal" | "bold"
+  pond_koi: "off" | "faint" | "normal" | "bold"
   koi_follow: boolean
   crt: boolean
 }

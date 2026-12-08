@@ -18,19 +18,42 @@ export type KoiOptions = {
   followMouse?: boolean
   /** Full-character mode: content and water share one character grid. */
   charMode?: boolean
+  /** Surface / koi strength multipliers (1 = the palette's own look). */
+  water?: number
+  koi?: number
 }
 
 export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): () => void {
   let stopped = false
   let handle: PondHandle | null = null
   let mask: CharMask | null = null
-  const { followMouse = false, charMode = false } = options
+  const cleanups: (() => void)[] = []
+  const { followMouse = false, charMode = false, water = 1, koi = 1 } = options
 
   void loadEngine().then((mod) => {
     if (stopped) return
-    mod.setKoiTheme(true)
-    mod.setWaterTheme(true)
-    mod.setWaterGlyphs()
+    // The palette follows the document, it is not hardcoded: the water and the
+    // koi used to be built from the dark palette whatever the page said, so on
+    // paper they came out near-black and then got dimmed — the pond read as a
+    // smudge and the fish vanished. The glyph tables are snapshots of the
+    // palette, so they have to be rebuilt on every swap, not just once: a theme
+    // change that only re-read the colours left grey characters on white.
+    const readMode = (): "dark" | "lavender" | "paper" => {
+      const root = document.documentElement
+      if (root.dataset.mode !== "light") return "dark"
+      return root.dataset.tone === "paper" ? "paper" : "lavender"
+    }
+    const applyTheme = () => {
+      const mode = readMode()
+      mod.setKoiTheme(mode)
+      mod.setWaterTheme(mode)
+      mod.setPondTuning({ water, koi })
+      mod.setWaterGlyphs()
+    }
+    applyTheme()
+    const themeWatch = new MutationObserver(applyTheme)
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode", "data-tone"] })
+    cleanups.push(() => themeWatch.disconnect())
 
     if (charMode) {
       const root = document.querySelector<HTMLElement>(".terminal-shell")
@@ -59,6 +82,7 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
   })
   return () => {
     stopped = true
+    for (const fn of cleanups) fn()
     handle?.destroy()
     handle = null
     mask?.destroy()

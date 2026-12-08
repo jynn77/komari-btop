@@ -2,7 +2,7 @@
   "name": "komari-btop",
   "short": "btop-char",
   "description": "btop++ 风格的全字符监控看板：十字框线面板、盲文点阵波形、分段量表与热键状态栏，含 fleet / monitor / details 三个视图。 / A btop++-style dashboard built entirely from monospace characters, with fleet, monitor and details views.",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "jynn77",
   "url": "https://github.com/jynn77/komari-btop",
   "preview": "preview.png",
@@ -19,7 +19,12 @@
       {
         "key": "color_mode", "type": "select", "default": "dark", "options": "dark,light",
         "name": { "zh-CN": "终端配色", "en": "Terminal palette" },
-        "help": "dark=深黑底霓虹青；light=btop++ 截图里的淡灰紫纸面。访客点击顶栏 [palette] 也能临时切换"
+        "help": "dark=深黑底霓虹青；light=纸张配色（淡灰紫纸或暖白纸，见下一项）。访客点击顶栏 [palette] 也能临时切换"
+      },
+      {
+        "key": "light_tone", "type": "select", "default": "lavender", "options": "lavender,paper",
+        "name": { "zh-CN": "浅色底纹", "en": "Light sheet" },
+        "help": "选择 light 配色用的纸面：lavender=淡灰紫纸（默认），paper=暖白纸配墨青框线。仅在「终端配色」为 light 时生效"
       },
       {
         "key": "show_aggregate", "type": "switch", "default": true,
@@ -53,6 +58,16 @@
         "key": "pond", "type": "switch", "default": true,
         "name": { "zh-CN": "灵鲤水面", "en": "Koi pond" },
         "help": "面板下方流动的字符水面与锦鲤，与文字共用同一张字符网格；关闭后为纯终端黑底"
+      },
+      {
+        "key": "pond_water", "type": "select", "default": "normal", "options": "faint,normal,bold",
+        "name": { "zh-CN": "水面纹理", "en": "Water texture" },
+        "help": "平静水面上那层字符纹的浓淡：faint=几乎只留纸纹，bold=水纹更明显"
+      },
+      {
+        "key": "pond_koi", "type": "select", "default": "normal", "options": "off,faint,normal,bold",
+        "name": { "zh-CN": "锦鲤浓淡", "en": "Koi strength" },
+        "help": "游动的锦鲤有多显眼：faint=水里的一道淡影，bold=更实；off=只留水面不要鱼"
       },
       {
         "key": "koi_follow", "type": "switch", "default": true,

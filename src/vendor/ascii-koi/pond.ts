@@ -4,16 +4,23 @@
 // water surface: amplitude bucket -> glyph codepoint; color by intensity AND sign
 // (crest = bright cyan, trough = deep blue) for clear wave color contrast.
 export const WATER_CP = [0x20, 0xb7 /*·*/, 0x2d9 /*˙*/, 0x7e /*~*/, 0x2248 /*≈*/];
-// [patch] Two palettes so the scene follows the host theme. Dark keeps the
-// original ink-green pond; light is a warm-paper ink wash to match the page.
+// [patch] Three palettes so the scene follows the host theme: ink keeps the
+// original ink-green pond, and the two paper sheets each get their own wash —
+// lavender paper takes a violet ink, warm paper takes a sepia one. A single
+// "light" palette would have printed violet water on a cream page.
+export type WaterMode = "dark" | "lavender" | "paper";
 const CREST_DARK = ["#0e2329", "#2f6b7a", "#52a0b6", "#86d6ec", "#cdf2ff"];
 const TROUGH_DARK = ["#0e2329", "#1d3c55", "#274f72", "#2c5f8c", "#356fa6"];
 const BG_DARK = "#030c0d";
-// [patch] Bucket 1 was only ~10/255 from the paper floor, so faint ripples were
-// invisible in light mode. Deepen the low buckets for legible `·˙~≈` on paper.
-const CREST_LIGHT = ["#e5e0d5", "#c4bbaa", "#a39983", "#80745f", "#5f5544"];
-const TROUGH_LIGHT = ["#e5e0d5", "#cbc2b2", "#aca18c", "#877b66", "#665b48"];
-const BG_LIGHT = "#e5e0d5";
+// [patch] Bucket 1 sat ~10/255 from the paper floor, so faint ripples were
+// invisible in light mode. The ramps below start at the sheet colour and end at
+// a deep ink, so a ripple reads as a stroke rather than a smudge.
+const CREST_LAVENDER = ["#e7e2ee", "#b9aecc", "#8f82a6", "#6a5b80", "#4b3e60"];
+const TROUGH_LAVENDER = ["#e7e2ee", "#c6bcd6", "#a297b6", "#7b6f92", "#5a4d6f"];
+const BG_LAVENDER = "#ebe7ee";
+const CREST_PAPER = ["#efece5", "#c3bcae", "#98907f", "#6f6757", "#4c4537"];
+const TROUGH_PAPER = ["#efece5", "#cdc6b8", "#a89f8e", "#7f7666", "#5b5345"];
+const BG_PAPER = "#f7f5f1";
 // Ambient surface glyphs — xiao.sh's calm-water tone field uses `x + ; :`, not
 // the ripple glyphs. Both arrays are indexed by tone band (0 = strongest), and
 // in the source site band 0 is `x`. The ramp is neutral grey, *not* ink-green:
@@ -24,18 +31,60 @@ const BG_LIGHT = "#e5e0d5";
 export const AMBIENT_CP = [0x78 /* x */, 0x2b /* + */, 0x3b /* ; */, 0x3a /* : */];
 const AMBIENT_DARK = ["#4c4c4c", "#343434", "#242424", "#181818"];
 // On paper the same rule reads inverted: band 0 has to be the most present, so
-// the ramp runs dark → faint instead of faint → bright.
-const AMBIENT_LIGHT = ["#5e6b5d", "#7c8a7a", "#99a695", "#b7bdb1"];
+// the ramp runs dark → faint instead of faint → bright. On a light sheet the
+// calm field is barely a texture — a dense field of visible `x` out-shouts the
+// metrics, so these sit only a step or two off the paper.
+const AMBIENT_LAVENDER = ["#cdc4da", "#d7d0e3", "#e1dce9", "#e9e5ef"];
+const AMBIENT_PAPER = ["#e0dbd2", "#e6e2da", "#ece9e2", "#f2efe9"];
 // ESM live bindings: importers read the current palette on each frame.
 export let WATER_CREST_HEX = CREST_DARK;
 export let WATER_TROUGH_HEX = TROUGH_DARK;
 export let POND_BG_HEX = BG_DARK;
 export let AMBIENT_HEX = AMBIENT_DARK;
-export function setWaterTheme(dark: boolean): void {
-  WATER_CREST_HEX = dark ? CREST_DARK : CREST_LIGHT;
-  WATER_TROUGH_HEX = dark ? TROUGH_DARK : TROUGH_LIGHT;
-  POND_BG_HEX = dark ? BG_DARK : BG_LIGHT;
-  AMBIENT_HEX = dark ? AMBIENT_DARK : AMBIENT_LIGHT;
+// [patch] How solid the koi are drawn. On ink they are the only bright thing on
+// the plane, so they stay at 1; on paper a full-strength body is a black slab
+// lying across the metrics, so they read through the water instead.
+export let SCENE_ALPHA = 1;
+// [patch] Host-tunable strength. Everything above is the *look* of a theme; the
+// strength of it (how loud the surface is, how solid the koi are) is a taste
+// call, so it is a setting rather than a constant. The multiplier fades a colour
+// toward the water floor (t<1) or deepens it past the ramp (t>1).
+export type PondTuning = { water: number; koi: number };
+let BASE_CREST = CREST_DARK;
+let BASE_TROUGH = TROUGH_DARK;
+let BASE_AMBIENT = AMBIENT_DARK;
+let BASE_BG = BG_DARK;
+let BASE_SCENE = 1;
+let TUNING: PondTuning = { water: 1, koi: 1 };
+
+const parse = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function toward(hex: string, floor: string, t: number): string {
+  if (t === 1) return hex;
+  const [r1, g1, b1] = parse(hex);
+  const [r2, g2, b2] = parse(floor);
+  const ch = (a: number, b: number) => Math.max(0, Math.min(255, Math.round(b + (a - b) * t)));
+  return `#${[ch(r1, r2), ch(g1, g2), ch(b1, b2)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function setPondTuning(next: Partial<PondTuning>): void {
+  TUNING = { ...TUNING, ...next };
+  const { water, koi } = TUNING;
+  const f = (list: string[]) => list.map((c) => toward(c, BASE_BG, water));
+  WATER_CREST_HEX = water === 1 ? BASE_CREST : f(BASE_CREST);
+  WATER_TROUGH_HEX = water === 1 ? BASE_TROUGH : f(BASE_TROUGH);
+  AMBIENT_HEX = water === 1 ? BASE_AMBIENT : f(BASE_AMBIENT);
+  SCENE_ALPHA = Math.max(0, Math.min(1, BASE_SCENE * koi));
+}
+
+export function setWaterTheme(mode: WaterMode): void {
+  const dark = mode === "dark";
+  BASE_CREST = dark ? CREST_DARK : mode === "paper" ? CREST_PAPER : CREST_LAVENDER;
+  BASE_TROUGH = dark ? TROUGH_DARK : mode === "paper" ? TROUGH_PAPER : TROUGH_LAVENDER;
+  BASE_AMBIENT = dark ? AMBIENT_DARK : mode === "paper" ? AMBIENT_PAPER : AMBIENT_LAVENDER;
+  BASE_BG = dark ? BG_DARK : mode === "paper" ? BG_PAPER : BG_LAVENDER;
+  BASE_SCENE = dark ? 1 : 0.55;
+  POND_BG_HEX = BASE_BG;
+  setPondTuning({});
 }
 
 // cursor splash tuning: a pointer move and a pointer press

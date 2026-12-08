@@ -49,10 +49,14 @@ export default function App() {
   }, [])
 
   // The palette has to be published on <html>: `body` draws its own background
-  // and colour from the variables, and it sits outside the app element.
+  // and colour from the variables, and it sits outside the app element. The
+  // sheet tone rides along so both the CSS and the pond engine can pick it up
+  // — the water is canvas, it cannot inherit a custom property.
   useEffect(() => {
-    document.documentElement.dataset.mode = palette
-  }, [palette])
+    const root = document.documentElement
+    root.dataset.mode = palette
+    root.dataset.tone = config.light_tone
+  }, [palette, config.light_tone])
 
   const list = useMemo(() => nodes ?? [], [nodes])
   const index = list.length ? Math.min(selected, list.length - 1) : 0
@@ -111,7 +115,7 @@ export default function App() {
 
   return (
     <div className="terminal-app" data-mode={palette}>
-      <PondBackground show={config.pond} follow={config.koi_follow} charMode />
+      <PondBackground show={config.pond} follow={config.koi_follow} charMode water={config.pond_water} koi={config.pond_koi} />
       {config.crt && (
         <>
           <div className="crt-scanlines" aria-hidden />
