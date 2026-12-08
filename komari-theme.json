@@ -1,0 +1,69 @@
+{
+  "name": "komari-btop",
+  "short": "btop-char",
+  "description": "btop++ 风格的全字符监控看板：十字框线面板、盲文点阵波形、分段量表与热键状态栏，含 fleet / monitor / details 三个视图。 / A btop++-style dashboard built entirely from monospace characters, with fleet, monitor and details views.",
+  "version": "1.0.0",
+  "author": "jynn77",
+  "url": "https://github.com/jynn77/komari-btop",
+  "preview": "preview.png",
+  "configuration": {
+    "type": "managed",
+    "name": { "zh-CN": "komari-btop 设置", "en": "komari-btop settings" },
+    "data": [
+      { "name": { "zh-CN": "基础", "en": "General" }, "type": "title" },
+      {
+        "key": "site_title", "type": "string", "default": "komari-btop · TERMINAL",
+        "name": { "zh-CN": "终端标题", "en": "Terminal title" },
+        "help": "显示在顶部状态条左侧，留空则使用站点名称"
+      },
+      {
+        "key": "color_mode", "type": "select", "default": "dark", "options": "dark,light",
+        "name": { "zh-CN": "终端配色", "en": "Terminal palette" },
+        "help": "dark=深黑底霓虹青；light=btop++ 截图里的淡灰紫纸面。访客点击顶栏 [palette] 也能临时切换"
+      },
+      {
+        "key": "show_aggregate", "type": "switch", "default": true,
+        "name": { "zh-CN": "显示集群汇总", "en": "Show fleet summary" },
+        "help": "fleet 视图顶部显示节点数、在线数、平均 CPU / 内存 / 磁盘占用与总网速"
+      },
+      {
+        "key": "footer", "type": "string", "default": "",
+        "name": { "zh-CN": "状态栏文字", "en": "Status bar text" },
+        "help": "显示在底部状态栏中段，留空则不显示"
+      },
+      { "name": { "zh-CN": "价格", "en": "Pricing" }, "type": "title" },
+      {
+        "key": "show_price", "type": "switch", "default": true,
+        "name": { "zh-CN": "显示资费", "en": "Show billing" },
+        "help": "details 视图显示价格、付款周期、到期时间与流量配额"
+      },
+      { "name": { "zh-CN": "延迟", "en": "Latency" }, "type": "title" },
+      {
+        "key": "show_ping", "type": "switch", "default": true,
+        "name": { "zh-CN": "显示三网延迟", "en": "Show tri-carrier latency" },
+        "help": "monitor / details 视图显示各探测点的延迟字符网格与丢包率，需在 Komari 后台配置延迟监控任务"
+      },
+      {
+        "key": "ping_hours", "type": "select", "default": "1", "options": "1,6,24",
+        "name": { "zh-CN": "延迟时间范围", "en": "Latency range" },
+        "help": "延迟字符网格覆盖 1 / 6 / 24 小时"
+      },
+      { "name": { "zh-CN": "背景", "en": "Background" }, "type": "title" },
+      {
+        "key": "pond", "type": "switch", "default": true,
+        "name": { "zh-CN": "灵鲤水面", "en": "Koi pond" },
+        "help": "面板下方流动的字符水面与锦鲤，与文字共用同一张字符网格；关闭后为纯终端黑底"
+      },
+      {
+        "key": "koi_follow", "type": "switch", "default": true,
+        "name": { "zh-CN": "灵鲤点击追逐", "en": "Koi chase clicks" },
+        "help": "点击水面任意位置，灵鲤游向该点，到达后自由游动"
+      },
+      {
+        "key": "crt", "type": "switch", "default": true,
+        "name": { "zh-CN": "CRT 扫描线", "en": "CRT scanlines" },
+        "help": "叠加扫描线与暗角效果，关闭后画面更清晰"
+      }
+    ]
+  }
+}

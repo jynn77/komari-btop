@@ -1,0 +1,574 @@
+/* ==========================================================================
+   komari-btop — a btop++ terminal drawn entirely in characters.
+
+   Every box edge, meter cell and plot dot is a glyph on one mono grid (--cw /
+   --lh, measured by lib/charGrid.ts). The pond behind it shares that grid, and
+   the text-avoidance mask (lib/charMask.ts) clears the cells behind words, so
+   water and content occupy one plane instead of two layers.
+   ========================================================================== */
+
+:root {
+  --mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
+    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", monospace;
+  --cw: 8.4px;
+  --lh: 19px;
+
+  --bg: #05080d;
+  --ink: #d5e2f0;
+  --bright: #f2f8ff;
+  --muted: #93a6ba;
+  --dim: #5f7288;
+
+  /* Frame ink has to sit above the water field, so it is brighter than --dim. */
+  --frame: #36707f;
+  --frame-soft: #1f4450;
+  --accent: #3fe0d0;
+  --accent-dim: #1d7a76;
+
+  --m-ok: #5ad98d;
+  --m-cool: #59b8f2;
+  --m-warn: #f5d64a;
+  --m-hot: #ff5f5f;
+  --m-track: #35636f;
+
+  --t-down: #5ad98d;
+  --t-up: #b48cff;
+
+  --plate: rgba(5, 8, 13, 0.72);
+  --footer-plate: rgba(5, 8, 13, 0.94);
+  --select: rgba(63, 224, 208, 0.16);
+}
+
+/* btop++ light: the lavender paper from its own screenshot. */
+[data-mode="light"] {
+  --bg: #ebe7ee;
+  --ink: #2f2a3a;
+  --bright: #16111f;
+  --muted: #6d6379;
+  --dim: #9b91a7;
+
+  --frame: #a99ab8;
+  --frame-soft: #c6bccf;
+  --accent: #7c5c99;
+  --accent-dim: #b9a8c9;
+
+  --m-ok: #3f8f5f;
+  --m-cool: #4a6fb5;
+  --m-warn: #a8791a;
+  --m-hot: #c0392b;
+  --m-track: #d8cfdf;
+
+  --t-down: #2f7a52;
+  --t-up: #6b3fa0;
+
+  --plate: rgba(235, 231, 238, 0.7);
+  --footer-plate: rgba(235, 231, 238, 0.95);
+  --select: rgba(124, 92, 153, 0.16);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/var(--lh) var(--mono);
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--accent); color: var(--bg); }
+
+/* ---- the pond ---------------------------------------------------------- */
+
+.pond-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.68;
+}
+/* On paper the pond is pale grey ink, not a wash: a light multiply turned the
+   whole page into a grey fog that swallowed the text. */
+[data-mode="light"] .pond-canvas { opacity: 0.16; }
+[data-mode="light"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 66%, rgba(90,70,110,0.10) 100%); }
+[data-mode="light"] .crt-scanlines { display: none; }
+
+.crt-scanlines, .crt-vignette { position: fixed; inset: 0; pointer-events: none; }
+.crt-scanlines {
+  z-index: 20;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 1px, rgba(0,0,0,0.2) 2px);
+}
+.crt-vignette {
+  z-index: 19;
+  background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.45) 100%);
+}
+
+/* ---- shell ------------------------------------------------------------- */
+
+.terminal-app {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* Everything inside the shell is one text plane: the mask walks it, so the pad
+   offsets have to be whole cells or the cleared channels come out ragged. */
+.terminal-shell {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: calc(var(--lh) * 0.8) calc(var(--cw) * 3) var(--lh);
+  line-height: var(--lh);
+}
+
+.terminal-main { flex: 1 0 auto; min-height: 320px; }
+
+/* ---- top bar ----------------------------------------------------------- */
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 2ch;
+  min-height: var(--lh);
+  white-space: nowrap;
+}
+.topbar-tabs { display: flex; gap: 1ch; }
+.tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  padding: 0 1ch;
+  cursor: pointer;
+  white-space: pre;
+}
+.tab:hover { color: var(--bright); }
+.tab[data-active="on"] { background: var(--accent); color: var(--bg); }
+.tab[data-active="on"] .tab-key { color: var(--bg); opacity: 0.7; }
+.tab-key { color: var(--dim); }
+
+.topbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--bright);
+}
+.topbar-title b { font-weight: 400; color: var(--accent); }
+.topbar-meta { display: flex; align-items: baseline; gap: 2ch; color: var(--muted); }
+.topbar-clock { color: var(--ink); font-variant-numeric: tabular-nums; }
+.link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link-btn:hover { color: var(--accent); }
+
+/* The rule under the menu bar is a row of `─`, not a border. */
+.rule {
+  height: var(--lh);
+  overflow: hidden;
+  white-space: pre;
+  color: var(--frame);
+  line-height: var(--lh);
+  margin-bottom: var(--lh);
+}
+
+/* ---- frames ------------------------------------------------------------ */
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--frame-soft);
+  border-right: 1px solid var(--frame-soft);
+}
+.frame[data-dim="on"] { opacity: 0.62; }
+
+.frame-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  height: var(--lh);
+  overflow: hidden;
+  white-space: pre;
+  color: var(--frame);
+}
+.frame-mark { color: var(--frame); }
+.frame-title { color: var(--accent); padding: 0 1ch 0 0; }
+.frame-sub {
+  color: var(--muted);
+  padding-right: 1ch;
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.frame-rule { flex: 1; overflow: hidden; min-width: 1ch; }
+.frame-right { color: var(--ink); padding-left: 1ch; white-space: nowrap; }
+
+.frame-body {
+  flex: 1;
+  min-width: 0;
+  padding: 0 calc(var(--cw) * 2);
+}
+.frame-foot {
+  display: flex;
+  height: var(--lh);
+  overflow: hidden;
+  white-space: pre;
+  color: var(--frame);
+}
+
+/* ---- meters ------------------------------------------------------------ */
+
+.meter { display: inline-flex; align-items: baseline; white-space: pre; }
+.meter-bracket { color: var(--frame); }
+.meter-track { color: var(--m-track); }
+.meter-fill { color: var(--m-ok); }
+.meter[data-tier="1"] .meter-fill { color: var(--m-cool); }
+.meter[data-tier="2"] .meter-fill { color: var(--m-warn); }
+.meter[data-tier="3"] .meter-fill { color: var(--m-hot); }
+.meter-value {
+  color: var(--ink);
+  font-weight: 400;
+  width: 5ch;
+  text-align: right;
+  margin-left: 1ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-line {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  min-height: var(--lh);
+  white-space: nowrap;
+}
+.meter-label { color: var(--muted); width: 5ch; flex: none; }
+.meter-line > .meter { flex: none; }
+.meter-detail { color: var(--dim); padding-left: 1ch; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- plots ------------------------------------------------------------- */
+
+.plot { display: flex; align-items: flex-start; min-width: 0; width: 100%; }
+.plot-axis {
+  flex: none;
+  width: calc(var(--cw) * 5);
+  padding-right: 1ch;
+  display: flex;
+  flex-direction: column;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: var(--lh);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.plot-body { flex: 1; min-width: 0; overflow: hidden; }
+.plot-row {
+  display: block;
+  white-space: pre;
+  line-height: var(--lh);
+  color: var(--accent);
+}
+.plot[data-tone="cool"] .plot-row { color: var(--m-cool); }
+.plot[data-tone="warn"] .plot-row { color: var(--m-warn); }
+.plot[data-tone="hot"] .plot-row { color: var(--m-hot); }
+.plot[data-tone="mute"] .plot-row { color: var(--dim); }
+.plot-row[data-depth="0"] { opacity: 0.5; }
+.plot-row[data-depth="1"] { opacity: 0.66; }
+.plot-row[data-depth="2"] { opacity: 0.82; }
+.plot-row[data-depth="3"] { opacity: 1; }
+.plot-row[data-depth="4"] { opacity: 1; }
+
+/* ---- fleet ------------------------------------------------------------- */
+
+.fleet { display: flex; flex-direction: column; gap: var(--lh); }
+
+.agg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 3ch;
+  min-height: var(--lh);
+  white-space: nowrap;
+}
+.agg-item { display: inline-flex; align-items: baseline; gap: 1ch; }
+.agg-item i { font-style: normal; color: var(--dim); }
+.agg-item b { font-weight: 400; color: var(--bright); font-variant-numeric: tabular-nums; }
+.agg-item em { font-style: normal; color: var(--muted); }
+
+.hosts { display: flex; flex-direction: column; }
+
+.hosts-head,
+.host-row {
+  display: grid;
+  grid-template-columns:
+    3ch                     /* #     */
+    minmax(16ch, 22ch)      /* host  */
+    5ch                     /* reg   */
+    15ch                    /* cpu   */
+    15ch                    /* mem   */
+    15ch                    /* disk  */
+    20ch                    /* net   */
+    6ch                     /* load  */
+    7ch                     /* up    */
+    minmax(0, 1fr);         /* slack, so the columns keep their width on a wide screen */
+  column-gap: 2ch;
+  align-items: baseline;
+  min-height: var(--lh);
+  white-space: nowrap;
+}
+
+.hosts-head { color: var(--dim); border-bottom: 0; }
+.hosts-head .c-meters, .host-row .c-meters { display: contents; }
+
+.host-row {
+  position: relative;
+  cursor: pointer;
+  color: var(--ink);
+  outline: none;
+}
+.host-row:hover { background: rgba(255, 255, 255, 0.03); }
+.host-row[data-active="on"] { background: var(--select); }
+.host-row[data-active="on"] .c-name { color: var(--bright); }
+.host-row[data-offline="on"] { color: var(--dim); }
+.host-row[data-offline="on"] .c-name { color: var(--muted); }
+
+.c-idx { color: var(--dim); font-variant-numeric: tabular-nums; }
+.c-name { overflow: hidden; text-overflow: ellipsis; }
+.row-caret { color: var(--accent); }
+.c-reg { color: var(--muted); }
+.c-meters { min-width: 0; }
+.c-net { font-variant-numeric: tabular-nums; color: var(--muted); }
+.c-net b + b { margin-left: 2ch; }
+.c-load { color: var(--muted); font-variant-numeric: tabular-nums; }
+.c-up { color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+
+.t-down { color: var(--t-down); }
+.t-up { color: var(--t-up); }
+.t-ok { color: var(--m-ok); }
+.t-warn { color: var(--m-warn); }
+.t-hot { color: var(--m-hot); }
+.t-mut { color: var(--muted); }
+.t-dim { color: var(--dim); }
+
+/* ---- monitor ----------------------------------------------------------- */
+
+.monitor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  column-gap: 1ch;
+  row-gap: var(--lh);
+  /* btop is a full-screen TUI: the plots grow to fill the window instead of
+     leaving the pond to hold the bottom half on its own. */
+  min-height: calc(100dvh - var(--lh) * 8.5);
+}
+.frame-cpu .frame-body, .frame-net .frame-body, .frame-mem .frame-body { display: flex; flex-direction: column; min-height: 0; }
+.frame-cpu .plot, .frame-mem .plot { flex: 1; min-height: 0; }
+.mem-plot { flex: none; display: flex; margin-top: var(--lh); }
+.frame-net .net-line { flex: 1; min-height: 0; }
+.frame-net .net-line .plot { height: 100%; }
+.node-line {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 2ch;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.node-name { color: var(--bright); }
+.node-tag { color: var(--muted); }
+.node-uptime { margin-left: auto; color: var(--dim); }
+.frame-cpu { grid-column: 1; }
+.frame-mem { grid-column: 2; }
+.frame-net { grid-column: 1 / -1; }
+.frame-ping { grid-column: 1 / -1; }
+
+.cpu-foot, .net-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2ch;
+  color: var(--muted);
+  min-height: var(--lh);
+  white-space: nowrap;
+}
+.cpu-foot b, .net-foot b { font-weight: 400; color: var(--ink); }
+
+.net-line { display: flex; align-items: flex-start; gap: 1ch; min-width: 0; }
+.net-label { flex: none; width: 16ch; color: var(--muted); white-space: nowrap; }
+.net-label b { color: var(--ink); font-weight: 400; }
+
+.sys-kv {
+  margin-top: auto;
+  padding-top: calc(var(--lh) * 0.6);
+  display: grid;
+  grid-template-columns: 7ch minmax(0, 1fr);
+  column-gap: 1ch;
+  color: var(--muted);
+}
+.sys-kv b { color: var(--ink); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.offline-lines, .boot-lines { display: flex; flex-direction: column; gap: 0; }
+
+/* ---- details ----------------------------------------------------------- */
+
+.details { display: flex; flex-direction: column; gap: var(--lh); }
+.details-head {
+  display: flex;
+  align-items: baseline;
+  gap: 2ch;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.quad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--lh) 1ch;
+}
+
+.kv { display: grid; grid-template-columns: 11ch minmax(0, 1fr); column-gap: 2ch; margin: 0; }
+.kv > div { display: contents; }
+.kv dt { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv dd {
+  margin: 0;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- ping -------------------------------------------------------------- */
+
+.ping { display: flex; flex-direction: column; gap: 0; }
+.ping-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  min-height: var(--lh);
+  white-space: nowrap;
+}
+.ping-name { flex: none; width: 8ch; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.ping-strip { flex: 1; min-width: 0; overflow: hidden; white-space: pre; color: var(--dim); }
+.ping-strip > span[data-tone="ok"] { color: var(--m-ok); }
+.ping-strip > span[data-tone="warn"] { color: var(--m-warn); }
+.ping-strip > span[data-tone="hot"] { color: var(--m-hot); }
+.ping-strip > span[data-tone="timeout"] { color: var(--m-hot); }
+.ping-strip > span[data-tone="none"] { color: var(--dim); }
+.ping-strip > span[data-depth="1"] { opacity: 0.62; }
+.ping-strip > span[data-depth="2"] { opacity: 1; text-shadow: 0 0 6px currentColor; }
+.ping-now { flex: none; width: 6ch; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ping-loss { flex: none; width: 6ch; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ping-empty { color: var(--muted); }
+
+/* ---- footer ------------------------------------------------------------ */
+
+.terminal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  width: 100%;
+  background: var(--footer-plate);
+  border-top: 1px solid var(--frame-soft);
+}
+.footer-inner {
+  display: flex;
+  align-items: baseline;
+  gap: 2ch;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: calc(var(--lh) * 0.35) calc(var(--cw) * 3);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.footer-keys { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.footer-message { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.footer-credit { margin-left: auto; color: var(--muted); }
+
+/* ---- responsive -------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .hosts-head,
+  .host-row {
+    grid-template-columns:
+      3ch minmax(14ch, 20ch) 5ch 15ch 15ch 15ch 18ch 7ch minmax(0, 1fr);
+  }
+  .c-load { display: none; }
+}
+
+@media (max-width: 960px) {
+  .monitor { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; min-height: 0; }
+  .frame-net .net-line { min-height: calc(var(--lh) * 3); }
+  /* Stacked: nothing stretches, so the plots need a height of their own and
+     the spec sheet follows the meters directly instead of floating away. */
+  .frame-cpu .plot { min-height: calc(var(--lh) * 7); }
+  .frame-mem .sys-kv { margin-top: var(--lh); }
+  .frame-cpu, .frame-mem, .frame-net, .frame-ping { grid-column: 1 / -1; }
+  .quad { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 820px) {
+  .hosts-head { display: none; }
+  .host-row {
+    grid-template-columns: 3ch minmax(0, 1fr) 5ch;
+    grid-template-areas:
+      "idx name reg"
+      "meters meters meters"
+      "net net load";
+    row-gap: 0;
+    min-height: 0;
+    padding: calc(var(--lh) * 0.3) 0;
+    border-bottom: 1px dashed var(--frame-soft);
+  }
+  .c-idx { grid-area: idx; }
+  .c-name { grid-area: name; }
+  .c-reg { grid-area: reg; text-align: right; }
+  /* The wide layout flattens the meter group with display:contents so its three
+     cells join the row grid; here it has to be a real flex box again, and the
+     selector has to out-rank that :contents rule. */
+  .host-row .c-meters { grid-area: meters; display: flex; gap: 1ch; flex-wrap: wrap; min-width: 0; }
+  /* The header row is gone here, so each meter carries its initial. */
+  .host-row .c-meters > span::before { content: attr(data-label); color: var(--dim); margin-right: 0.5ch; }
+  .meter-value { width: 4ch; margin-left: 0.5ch; }
+  .c-net { grid-area: net; }
+  .c-load { grid-area: load; display: block; text-align: right; }
+  .c-up { display: none; }
+
+  .topbar { flex-wrap: wrap; gap: 0 2ch; }
+  .topbar-title { order: 3; flex-basis: 100%; }
+  .topbar-meta { margin-left: auto; }
+  .footer-keys { display: none; }
+}
+
+@media (max-width: 560px) {
+  .terminal-shell { padding: calc(var(--lh) * 0.8) calc(var(--cw) * 1.5) var(--lh); }
+  .frame-body { padding: 0 calc(var(--cw) * 1); }
+  .footer-inner { padding: calc(var(--lh) * 0.35) calc(var(--cw) * 1.5); font-size: 10px; }
+  .net-label { width: 12ch; }
+  .kv { grid-template-columns: 9ch minmax(0, 1fr); column-gap: 1ch; }
+  .plot-axis { display: none; }
+  .node-uptime { display: none; }
+}

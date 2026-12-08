@@ -1,0 +1,28 @@
+{
+  "name": "komari-btop",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "test": "node src/lib/format.test.ts && node src/lib/latency.test.ts && node src/lib/komari.test.ts",
+    "preview": "vite preview",
+    "pack:komari": "npm run build && node scripts/pack-komari.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.1.0",
+    "jszip": "^3.10.2",
+    "oxlint": "^1.95.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}

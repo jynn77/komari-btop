@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.zip
+*.sha256
+preview-detail.png
+.DS_Store
