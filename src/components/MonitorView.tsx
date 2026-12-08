@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import type { Node } from "@/lib/api"
 import type { ThemeHistory } from "@/lib/komari"
 import { bytes, percent, speed, uptime } from "@/lib/format"
@@ -16,12 +17,26 @@ type Props = {
 }
 
 /** Rounds a rate up to a readable ceiling so the plot's top edge means something. */
-function niceMax(values: number[]): number {
-  const peak = Math.max(1, ...values)
-  const step = Math.pow(10, Math.floor(Math.log10(peak)))
-  const scaled = peak / step
-  const top = scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 5 ? 5 : 10
-  return top * step
+function niceMax(peak: number): number {
+  const top = Math.max(1, peak)
+  const step = Math.pow(10, Math.floor(Math.log10(top)))
+  const scaled = top / step
+  // A 1/2/5 ladder is too coarse for live traffic: a spike at 538 B/s sits in
+  // the bottom fifth of a 5000 ceiling, which reads as "the graph is broken".
+  const ladder = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+  return (ladder.find((v) => scaled <= v) ?? 10) * step
+}
+
+/**
+ * A ceiling recomputed from a noisy window flaps as a single spike enters and
+ * leaves it. Grow immediately — the curve must never be clipped — but only come
+ * back down once the window has really shrunk, so the waterline stays put.
+ */
+function useCeiling(peak: number): number {
+  const held = useRef(0)
+  const next = niceMax(peak)
+  if (next > held.current || next < held.current / 2) held.current = next
+  return held.current
 }
 
 export function MonitorView({ node, config, metrics, ping }: Props) {
@@ -30,10 +45,15 @@ export function MonitorView({ node, config, metrics, ping }: Props) {
   const cpuSeries = points.map((p) => p.cpu)
   const rxSeries = points.map((p) => p.net_rx)
   const txSeries = points.map((p) => p.net_tx)
-  // Each direction gets its own ceiling: on a shared scale an upstream of 3 MiB
-  // against a 19 MiB downstream is a flat line along the floor.
-  const rxMax = niceMax(rxSeries)
-  const txMax = niceMax(txSeries)
+  // The live sample is not in the history yet, so it has to join the peak or the
+  // ceiling can sit *below* the number printed beside it — 538 B/s against a
+  // 500 B/s top edge, curve clipped flat along the roof. Each direction gets its
+  // own ceiling: on a shared scale an upstream of 3 MiB against 19 MiB
+  // downstream is a flat line along the floor.
+  const rxPeak = Math.max(m?.net_rx ?? 0, ...rxSeries, 0)
+  const txPeak = Math.max(m?.net_tx ?? 0, ...txSeries, 0)
+  const rxMax = useCeiling(rxPeak)
+  const txMax = useCeiling(txPeak)
 
   const cpu = m?.cpu ?? 0
   const mem = percent(m?.mem_used, m?.mem_total || node.mem_total)
@@ -105,7 +125,7 @@ export function MonitorView({ node, config, metrics, ping }: Props) {
         <div className="net-foot">
           <span>total ↓ {bytes(m.total_rx)}</span>
           <span>total ↑ {bytes(m.total_tx)}</span>
-          <span className="t-mut">peak ↓ {speed(rxMax)} · ↑ {speed(txMax)}</span>
+          <span className="t-mut">peak ↓ {speed(rxPeak)} · ↑ {speed(txPeak)}</span>
         </div>
       </Frame>
 

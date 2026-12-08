@@ -23,13 +23,18 @@ export function BraillePlot({ values, rows = 4, max = 100, tone = "accent", axis
   const labels = useMemo(() => {
     if (!axis) return []
     const f = format ?? ((v: number) => `${Math.round(v)}%`)
-    // A label on every row turns the gutter into a wall of numbers; mark the
-    // top, the bottom and three stops between them, and leave the rest blank so
-    // the rows still line up with the plot beside them.
-    const stops = new Set([0, Math.round((height - 1) * 0.25), Math.round((height - 1) * 0.5), Math.round((height - 1) * 0.75), height - 1])
-    return Array.from({ length: height }, (_, i) => (stops.has(i)
-      ? f(height === 1 ? max : max * (1 - i / (height - 1)))
-      : ""))
+    const marks: string[] = Array.from({ length: height }, () => "")
+    if (height <= 0) return marks
+    // A label on every row turns the gutter into a wall of numbers, so only the
+    // quarter stops are marked. Each stop snaps to the row whose value is
+    // nearest, which keeps the numbers round (100 / 75 / 50 / 25 / 0) instead of
+    // inheriting whatever the box height happens to divide into.
+    const stops = height >= 9 ? [1, 0.75, 0.5, 0.25, 0] : height >= 5 ? [1, 0.5, 0] : [1, 0]
+    for (const frac of stops) {
+      const row = Math.min(height - 1, Math.max(0, Math.round((1 - frac) * (height - 1))))
+      if (!marks[row]) marks[row] = f(height === 1 ? max : max * frac)
+    }
+    return marks
   }, [axis, height, max, format])
 
   return (

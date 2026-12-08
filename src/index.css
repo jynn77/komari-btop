@@ -287,8 +287,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .plot-body { flex: 1; min-width: 0; overflow: hidden; }
+/* Every row is exactly one cell tall whether or not it holds a tick: an empty
+   span has no line box and collapses to zero height, which used to stack the
+   labels at the top and drift further off the further down you looked. */
+.plot-axis span { display: block; height: var(--lh); }
 .plot-row {
   display: block;
+  height: var(--lh);
   white-space: pre;
   line-height: var(--lh);
   color: var(--accent);
