@@ -115,7 +115,7 @@ export default function App() {
 
   return (
     <div className="terminal-app" data-mode={palette}>
-      <PondBackground show={config.pond} follow={config.koi_follow} charMode water={config.pond_water} koi={config.pond_koi} />
+      <PondBackground show={config.pond} follow={config.koi_follow} charMode water={config.pond_water} koi={config.pond_koi} pane={config.pond_pane} />
       {config.crt && (
         <>
           <div className="crt-scanlines" aria-hidden />

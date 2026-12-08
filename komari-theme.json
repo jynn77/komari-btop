@@ -2,7 +2,7 @@
   "name": "komari-btop",
   "short": "btop-char",
   "description": "btop++ 风格的全字符监控看板：十字框线面板、盲文点阵波形、分段量表与热键状态栏，含 fleet / monitor / details 三个视图。 / A btop++-style dashboard built entirely from monospace characters, with fleet, monitor and details views.",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "author": "jynn77",
   "url": "https://github.com/jynn77/komari-btop",
   "preview": "preview.png",
@@ -63,6 +63,11 @@
         "key": "pond_water", "type": "select", "default": "normal", "options": "faint,normal,bold",
         "name": { "zh-CN": "水面纹理", "en": "Water texture" },
         "help": "平静水面上那层字符纹的浓淡：faint=几乎只留纸纹，bold=水纹更明显"
+      },
+      {
+        "key": "pond_pane", "type": "select", "default": "own", "options": "own,normal",
+        "name": { "zh-CN": "槽内水面", "en": "Water in the bars" },
+        "help": "性能条空白处那一格水：own=独立的一套水，比周围深一档，浅色纸面上也看得清（默认）；normal=普通水面，和背景完全同一套水，条内与整页连成一片"
       },
       {
         "key": "pond_koi", "type": "select", "default": "normal", "options": "off,faint,normal,bold",

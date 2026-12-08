@@ -17,6 +17,8 @@ export type Config = {
   ping_hours: "1" | "6" | "24"
   pond: boolean
   pond_water: "faint" | "normal" | "bold"
+  /** Water inside a meter's empty half: the pond's own, or a deeper ink of its own. */
+  pond_pane: "normal" | "own"
   pond_koi: "off" | "faint" | "normal" | "bold"
   koi_follow: boolean
   crt: boolean

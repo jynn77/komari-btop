@@ -60,6 +60,13 @@ export let SCENE_ALPHA = 1;
 // [patch] The pane ramp above, kept as a live binding for the same reason as the
 // rest: the renderer reads it per frame, not once at boot.
 export let PANE_HEX = PANE_DARK;
+// [patch] Is the water in a meter's empty half its own water, or the pond's?
+// `own` keeps the deeper ramp above, so a bar stays legible on a sheet where the
+// calm field is almost invisible. `normal` points PANE_HEX at the ambient ramp
+// instead: the slot then holds exactly the water that surrounds it, and only the
+// fill `▆` and the brackets still mark where the bar is.
+export type PaneMode = "normal" | "own";
+export let PANE_MODE: PaneMode = "own";
 // [patch] The body of the water. On ink the floor *is* the water, so there is
 // nothing to paint; on paper the sheet is the paper, which left a white koi with
 // nothing to sit on — it had been recoloured to ink for exactly that reason.
@@ -80,6 +87,7 @@ export type PondTuning = { water: number; koi: number };
 let BASE_CREST = CREST_DARK;
 let BASE_TROUGH = TROUGH_DARK;
 let BASE_AMBIENT = AMBIENT_DARK;
+let BASE_PANE = PANE_DARK;
 let BASE_BG = BG_DARK;
 let BASE_SCENE = 1;
 let TUNING: PondTuning = { water: 1, koi: 1 };
@@ -100,7 +108,18 @@ export function setPondTuning(next: Partial<PondTuning>): void {
   WATER_CREST_HEX = water === 1 ? BASE_CREST : f(BASE_CREST);
   WATER_TROUGH_HEX = water === 1 ? BASE_TROUGH : f(BASE_TROUGH);
   AMBIENT_HEX = water === 1 ? BASE_AMBIENT : f(BASE_AMBIENT);
+  // `normal` hands the slot the pond's own water; `own` keeps the deeper ramp,
+  // which still scales with the surface so it stays one step under it at any
+  // strength instead of drifting lighter than the water around it.
+  PANE_HEX = PANE_MODE === "normal" ? AMBIENT_HEX : water === 1 ? BASE_PANE : f(BASE_PANE);
   SCENE_ALPHA = Math.max(0, Math.min(1, BASE_SCENE * koi));
+}
+
+/** Does the water in a meter's empty half follow the pond, or keep its own ink? */
+export function setPaneMode(mode: PaneMode): void {
+  if (mode === PANE_MODE) return;
+  PANE_MODE = mode;
+  setPondTuning({});
 }
 
 export function setWaterTheme(mode: WaterMode): void {
@@ -113,6 +132,7 @@ export function setWaterTheme(mode: WaterMode): void {
   POND_BG_HEX = BASE_BG;
   WATER_VEIL = dark ? null : mode === "paper" ? VEIL_PAPER : VEIL_LAVENDER;
   PANE_HEX = dark ? PANE_DARK : mode === "paper" ? PANE_PAPER : PANE_LAVENDER;
+  BASE_PANE = PANE_HEX;
   SCENE_SHADOW = dark ? null : "rgba(26, 52, 68, 0.42)";
   setPondTuning({});
 }

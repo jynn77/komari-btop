@@ -4,4 +4,4 @@
 // canvas class hook. See README.md beside this file.
 export { mountPond, setWaterGlyphs, type Glyph, type Scene, type MountOptions, type PondHandle } from "./field.ts";
 export { KoiSim, setKoiTheme } from "./koi.ts";
-export { setWaterTheme, setPondTuning, Pond, type PondTuning } from "./pond.ts";
+export { setWaterTheme, setPondTuning, setPaneMode, Pond, type PondTuning, type PaneMode } from "./pond.ts";

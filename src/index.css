@@ -112,8 +112,11 @@
    and a custom property declared on an ancestor beats an inherited one — so
    inside the app the warm sheet's values never land. Scope the bar's own ink to
    the `data-tone` that only <html> carries, and the plate is right in both
-   sheets without repainting the panels (a separate bug, left alone here). */
-html[data-tone="paper"] .terminal-footer {
+   sheets without repainting the panels (a separate bug, left alone here).
+   `light_tone` keeps its value while the palette is dark, so the tone alone is
+   not enough: without the mode guard, picking "paper" as the light sheet turns
+   the ink palette's status bar into a pale one. */
+html[data-mode="light"][data-tone="paper"] .terminal-footer {
   --footer-plate: rgba(179, 197, 203, 0.86);
   --footer-edge: rgba(26, 52, 68, 0.24);
   --footer-ink: #2f3b3d;

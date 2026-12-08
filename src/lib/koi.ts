@@ -21,6 +21,8 @@ export type KoiOptions = {
   /** Surface / koi strength multipliers (1 = the palette's own look). */
   water?: number
   koi?: number
+  /** Water inside a meter's empty half: the pond's own (`normal`) or deeper ink (`own`). */
+  paneMode?: "normal" | "own"
 }
 
 export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): () => void {
@@ -28,7 +30,7 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
   let handle: PondHandle | null = null
   let mask: CharMask | null = null
   const cleanups: (() => void)[] = []
-  const { followMouse = false, charMode = false, water = 1, koi = 1 } = options
+  const { followMouse = false, charMode = false, water = 1, koi = 1, paneMode = "own" } = options
 
   void loadEngine().then((mod) => {
     if (stopped) return
@@ -47,6 +49,7 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
       const mode = readMode()
       mod.setKoiTheme(mode)
       mod.setWaterTheme(mode)
+      mod.setPaneMode(paneMode)
       mod.setPondTuning({ water, koi })
       mod.setWaterGlyphs()
     }
