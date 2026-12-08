@@ -122,10 +122,13 @@ export class CharMask {
     //    punch a hole across the whole viewport.
     const walker = document.createTreeWalker(this.root, NodeFilter.SHOW_TEXT)
     const range = document.createRange()
-    const words = /\S+/g
+    // A plot's empty cells are U+2800 (braille blank). That code point is not
+    // Unicode whitespace, so a plain /\S+/ counts the whole plot box as text and
+    // clears the water behind the empty half of the graph — treat it as blank.
+    const words = /[^\s\u2800]+/g
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.nodeValue
-      if (!text || !text.trim()) continue
+      if (!text || !/[^\s\u2800]/.test(text)) continue
       const host = node.parentElement
       const hb = host?.getBoundingClientRect()
       const tone = (host?.closest<HTMLElement>("[data-char-tone]")?.dataset.charTone ?? "0") as CharTone | "0"

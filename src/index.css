@@ -293,10 +293,21 @@ body {
 .plot-axis span { display: block; height: var(--lh); }
 .plot-row {
   display: block;
+  position: relative;
   height: var(--lh);
-  white-space: pre;
-  line-height: var(--lh);
   color: var(--accent);
+}
+/* One run of dot cells, pinned to the cell it starts at. The braille fallback
+   advances ~10.5px per glyph where a cell is 8.4px, so each run is squeezed back
+   to exactly one character per cell instead of dragging everything after it off
+   the grid. Empty cells draw nothing, which is what lets the water through. */
+.plot-row b {
+  position: absolute;
+  top: 0;
+  font-weight: inherit;
+  white-space: pre;
+  transform: scaleX(var(--plot-x, 1));
+  transform-origin: left top;
 }
 .plot[data-tone="cool"] .plot-row { color: var(--m-cool); }
 .plot[data-tone="warn"] .plot-row { color: var(--m-warn); }

@@ -46,10 +46,9 @@ function resample(values: readonly number[], n: number): number[] {
 /**
  * Braille plot: `cols` glyph cells wide, `rows` text lines tall (so the picture
  * is 2*cols × 4*rows dots). Returns one string per text line, all exactly `cols`
- * characters wide. A cell with no dots is a plain space, not U+2800: the pond's
- * text mask reads every non-space glyph as content and clears the water behind
- * it, so blank braille cells would black out the whole plot box instead of
- * letting the fish swim through the empty part of the graph.
+ * characters wide. Empty cells are U+2800 (braille blank) rather than spaces —
+ * same font as the dots, so a run of them has one advance — and the renderer
+ * skips them entirely, painting only the runs that carry dots. See `plotRuns`.
  */
 export function braille(values: readonly number[], cols: number, rows: number, max = 100): string[] {
   const width = Math.max(0, Math.floor(cols))
@@ -71,11 +70,42 @@ export function braille(values: readonly number[], cols: number, rows: number, m
           if (dots - (r * 4 + d) <= columnFill) bits |= DOTS[col][d]
         }
       }
-      line += bits ? String.fromCharCode(BLANK + bits) : " "
+      line += String.fromCharCode(BLANK + bits)
     }
     lines.push(line)
   }
   return lines
+}
+
+/** A stretch of cells that carries dots, starting at cell `at`. */
+export type PlotRun = { at: number; text: string }
+
+/**
+ * Split each row into the runs that actually paint dots.
+ *
+ * Braille rarely ships in a terminal font, so the dots come from a fallback
+ * whose advance (~10.5px at 14px) is wider than the cell grid (8.4px), while a
+ * space still advances 8.4px. One row mixing both drifts a little further off
+ * the grid with every column and the tail runs past the box — the graph looked
+ * sheared towards the top-right. Keeping every run separate lets the renderer
+ * place it at its own cell offset and scale it back to exactly one cell per
+ * glyph, so the columns line up whatever the fallback turns out to be.
+ */
+export function plotRuns(lines: readonly string[]): PlotRun[][] {
+  const blank = String.fromCharCode(BLANK)
+  return lines.map((line) => {
+    const runs: PlotRun[] = []
+    let start = -1
+    for (let i = 0; i <= line.length; i += 1) {
+      const filled = i < line.length && line[i] !== blank
+      if (filled && start < 0) start = i
+      if (!filled && start >= 0) {
+        runs.push({ at: start, text: line.slice(start, i) })
+        start = -1
+      }
+    }
+    return runs
+  })
 }
 
 const RAMPS = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]

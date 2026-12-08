@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react"
-import { braille } from "@/lib/braille"
+import { braille, plotRuns } from "@/lib/braille"
 import { useCharCols, useCharRows } from "@/lib/useCols"
 
 /**
@@ -19,7 +19,7 @@ export function BraillePlot({ values, rows = 4, max = 100, tone = "accent", axis
   const cols = useCharCols(ref, axis ? 5 : 0)
   const fitted = useCharRows(ref)
   const height = rows === "auto" ? fitted : rows
-  const lines = useMemo(() => braille(values, cols, height, max), [values, cols, height, max])
+  const runs = useMemo(() => plotRuns(braille(values, cols, height, max)), [values, cols, height, max])
   const labels = useMemo(() => {
     if (!axis) return []
     const f = format ?? ((v: number) => `${Math.round(v)}%`)
@@ -41,8 +41,12 @@ export function BraillePlot({ values, rows = 4, max = 100, tone = "accent", axis
     <div className="plot" ref={ref} data-tone={tone}>
       {axis ? <div className="plot-axis">{labels.map((l, i) => <span key={i}>{l}</span>)}</div> : null}
       <div className="plot-body">
-        {lines.map((line, i) => (
-          <span className="plot-row" key={i} data-depth={height - 1 - i}>{line}</span>
+        {runs.map((line, i) => (
+          <span className="plot-row" key={i} data-depth={height - 1 - i}>
+            {line.map((run) => (
+              <b key={run.at} style={{ left: `calc(var(--cw) * ${run.at})` }}>{run.text}</b>
+            ))}
+          </span>
         ))}
       </div>
     </div>
