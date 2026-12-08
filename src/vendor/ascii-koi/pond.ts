@@ -12,14 +12,17 @@ export type WaterMode = "dark" | "lavender" | "paper";
 const CREST_DARK = ["#0e2329", "#2f6b7a", "#52a0b6", "#86d6ec", "#cdf2ff"];
 const TROUGH_DARK = ["#0e2329", "#1d3c55", "#274f72", "#2c5f8c", "#356fa6"];
 const BG_DARK = "#030c0d";
-// [patch] Bucket 1 sat ~10/255 from the paper floor, so faint ripples were
-// invisible in light mode. The ramps below start at the sheet colour and end at
-// a deep ink, so a ripple reads as a stroke rather than a smudge.
-const CREST_LAVENDER = ["#e7e2ee", "#b9aecc", "#8f82a6", "#6a5b80", "#4b3e60"];
-const TROUGH_LAVENDER = ["#e7e2ee", "#c6bcd6", "#a297b6", "#7b6f92", "#5a4d6f"];
+// [patch] The paper sheets keep the *night* water hue instead of inventing a
+// violet one: the ripple the pointer draws is the same blue in both themes, it
+// is only the ramp direction that flips. On ink a crest is the bright thing and
+// a trough is dark; on paper a crest has to be the ink and the trough the wash,
+// otherwise the peak of the splash is the one part that disappears into the
+// sheet. Hue is held, lightness is mirrored.
+const CREST_LAVENDER = ["#c2d6e0", "#6fb2c9", "#3d92b2", "#1f7396", "#12587a"];
+const TROUGH_LAVENDER = ["#c2d6e0", "#93b8c9", "#6d99b0", "#4e7d96", "#35637e"];
 const BG_LAVENDER = "#ebe7ee";
-const CREST_PAPER = ["#efece5", "#c3bcae", "#98907f", "#6f6757", "#4c4537"];
-const TROUGH_PAPER = ["#efece5", "#cdc6b8", "#a89f8e", "#7f7666", "#5b5345"];
+const CREST_PAPER = ["#cdd9df", "#77b5c9", "#4593ae", "#23748f", "#145a76"];
+const TROUGH_PAPER = ["#cdd9df", "#9abcca", "#74a0b2", "#55809a", "#3b6681"];
 const BG_PAPER = "#f7f5f1";
 // Ambient surface glyphs — xiao.sh's calm-water tone field uses `x + ; :`, not
 // the ripple glyphs. Both arrays are indexed by tone band (0 = strongest), and
@@ -34,8 +37,10 @@ const AMBIENT_DARK = ["#4c4c4c", "#343434", "#242424", "#181818"];
 // the ramp runs dark → faint instead of faint → bright. On a light sheet the
 // calm field is barely a texture — a dense field of visible `x` out-shouts the
 // metrics, so these sit only a step or two off the paper.
-const AMBIENT_LAVENDER = ["#cdc4da", "#d7d0e3", "#e1dce9", "#e9e5ef"];
-const AMBIENT_PAPER = ["#e0dbd2", "#e6e2da", "#ece9e2", "#f2efe9"];
+// The calm field carries the same water tint as the body it floats on — a grey
+// ramp on a blue pond reads as dust on the surface.
+const AMBIENT_LAVENDER = ["#b6cbd6", "#c2d3dc", "#cfdce2", "#dde6ea"];
+const AMBIENT_PAPER = ["#c9d5d6", "#d4dee0", "#e0e7e9", "#ecf0f1"];
 // ESM live bindings: importers read the current palette on each frame.
 export let WATER_CREST_HEX = CREST_DARK;
 export let WATER_TROUGH_HEX = TROUGH_DARK;
@@ -45,6 +50,18 @@ export let AMBIENT_HEX = AMBIENT_DARK;
 // the plane, so they stay at 1; on paper a full-strength body is a black slab
 // lying across the metrics, so they read through the water instead.
 export let SCENE_ALPHA = 1;
+// [patch] The body of the water. On ink the floor *is* the water, so there is
+// nothing to paint; on paper the sheet is the paper, which left a white koi with
+// nothing to sit on — it had been recoloured to ink for exactly that reason.
+// A translucent wash over the sheet gives the pond a colour of its own, and the
+// fish can go back to being white.
+export let WATER_VEIL: string | null = null;
+const VEIL_LAVENDER = "rgba(58, 124, 150, 0.28)";
+const VEIL_PAPER = "rgba(58, 124, 150, 0.27)";
+// [patch] White koi on a pale sheet need an edge the sheet cannot give them: a
+// soft dark shadow under the glyph is what turns `#` into a fish instead of a
+// hole punched in the paper.
+export let SCENE_SHADOW: string | null = null;
 // [patch] Host-tunable strength. Everything above is the *look* of a theme; the
 // strength of it (how loud the surface is, how solid the koi are) is a taste
 // call, so it is a setting rather than a constant. The multiplier fades a colour
@@ -82,8 +99,10 @@ export function setWaterTheme(mode: WaterMode): void {
   BASE_TROUGH = dark ? TROUGH_DARK : mode === "paper" ? TROUGH_PAPER : TROUGH_LAVENDER;
   BASE_AMBIENT = dark ? AMBIENT_DARK : mode === "paper" ? AMBIENT_PAPER : AMBIENT_LAVENDER;
   BASE_BG = dark ? BG_DARK : mode === "paper" ? BG_PAPER : BG_LAVENDER;
-  BASE_SCENE = dark ? 1 : 0.55;
+  BASE_SCENE = dark ? 1 : 0.92;
   POND_BG_HEX = BASE_BG;
+  WATER_VEIL = dark ? null : mode === "paper" ? VEIL_PAPER : VEIL_LAVENDER;
+  SCENE_SHADOW = dark ? null : "rgba(26, 52, 68, 0.42)";
   setPondTuning({});
 }
 

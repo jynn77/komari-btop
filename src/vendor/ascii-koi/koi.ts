@@ -32,26 +32,26 @@ const PAL_DARK = [
 ];
 const PAL_LAVENDER = [
   "#000000",
-  "#4a4257", // body base — grey violet: on paper a pure ink body out-shouts the text
-  "#726a82",
-  "#c05a3a", // vermilion
-  "#9c3a22",
-  "#241d2e", // eye — ink: the body is a grey-violet wash, so the eye is what still reads as a fish
-  "#191320",
-  "#5f8a52",
-  "#d98aa8",
-  "#c9a227",
+  "#ffffff", // body base — white: the water now carries the tint, so the koi is the fish in it
+  "#dde9ef", // fin — a shade off the body so the tail still separates from it
+  "#cf5533", // vermilion
+  "#a83a1e",
+  "#c9d8e0", // eye — a shade off the body: an ink dot on a white koi reads as a googly eye
+  "#8fa3ae", // sumi
+  "#7fa86a",
+  "#e79ec0",
+  "#e8c46a",
 ];
 const PAL_PAPER = [
   "#000000",
-  "#443d31", // body base — sepia ink for the warm sheet
-  "#6b6355",
-  "#bf5a37", // vermilion
-  "#993a22",
-  "#1f1b16", // eye
-  "#16130f",
-  "#5f8a52",
-  "#d98aa8",
+  "#fffdf9", // body base — warm white for the warm sheet
+  "#ece4d8",
+  "#c6502f", // vermilion
+  "#9e3618",
+  "#d6d0c4", // eye — same rule on the warm sheet
+  "#a89f8e",
+  "#6f9159",
+  "#dd97b4",
   "#c9a227",
 ];
 export let PAL_HEX = PAL_DARK;

@@ -2,7 +2,7 @@
   "name": "komari-btop",
   "short": "btop-char",
   "description": "btop++ 风格的全字符监控看板：十字框线面板、盲文点阵波形、分段量表与热键状态栏，含 fleet / monitor / details 三个视图。 / A btop++-style dashboard built entirely from monospace characters, with fleet, monitor and details views.",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "jynn77",
   "url": "https://github.com/jynn77/komari-btop",
   "preview": "preview.png",

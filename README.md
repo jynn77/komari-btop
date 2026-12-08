@@ -38,8 +38,10 @@
 | 键 | 说明 |
 | --- | --- |
 | `site_title` | 顶栏标题，留空用站点名 |
-| `color_mode` | `dark` 黑底霓虹青 / `light` 暖白纸面 + 墨青线（访客也能用 `[p]` 临时切换） |
+| `color_mode` | `dark` 黑底霓虹青 / `light` 一池淡水的纸面（水面青蓝波纹 + 白色锦鲤，访客也能用 `[p]` 临时切换） |
 | `light_tone` | light 用哪张纸：`lavender` 淡灰紫纸（默认）/ `paper` 暖白纸配墨青框线 |
+| `pond_water` | 水面纹理浓淡：`faint` / `normal` / `bold` |
+| `pond_koi` | 锦鲤浓淡：`off` / `faint` / `normal` / `bold` |
 | `show_aggregate` | fleet 顶部的集群汇总条 |
 | `footer` | 底部状态栏中段文字，留空不显示 |
 | `show_price` | details 视图显示资费，关闭则改显示探测点列表 |

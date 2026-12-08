@@ -1,6 +1,6 @@
 // Canvas renderer: draws a scene (the water, or water plus whatever swims in it) as
 // monospace glyphs on a canvas, sized to its box, driven by the pointer.
-import { AMBIENT_CP, AMBIENT_HEX, DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, SCENE_ALPHA, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, waterBucket } from "./pond.ts";
+import { AMBIENT_CP, AMBIENT_HEX, DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, SCENE_ALPHA, SCENE_SHADOW, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, WATER_VEIL, waterBucket } from "./pond.ts";
 import { AmbientField } from "./ambient.ts";
 
 // one glyph and its CSS color; scenes return shared instances, so a frame allocates nothing
@@ -183,6 +183,13 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
+    // [patch] The water's own colour, laid over the floor. On ink this is null —
+    // the floor is already the pond. On paper it is the only thing standing
+    // between a white koi and a blank sheet.
+    if (WATER_VEIL) {
+      ctx.fillStyle = WATER_VEIL;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     const { W, field } = scene;
     const w = Math.min(cols, W);
     const h = Math.min(rows, scene.H);
@@ -223,12 +230,16 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
         // alpha a block of `#` next to a number reads as a strikethrough, and
         // the text is in front of the water anyway.
         if (cell === 2 && fromScene) continue;
+        // A white body on a pale sheet has no edge of its own; the shadow is
+        // that edge. It rides on the scene layer only and is cleared with the
+        // glyph, so the text never picks it up.
+        if (fromScene && SCENE_SHADOW) {
+          ctx.shadowColor = SCENE_SHADOW;
+          ctx.shadowBlur = 3;
+        }
         if (cell === 2) {
           // Halo: dim the water around words, and tint it with the node row's
-          // status so the data bleeds into the surface. A koi in the halo keeps
-          // its own colour — tinting a fish green is what made the body read as
-          // a strikethrough across the table rows — and it fades hard so it
-          // slips past the text instead of lying on top of it.
+          // status so the data bleeds into the surface.
           const tone = cm!.tones[y * cols + x];
           ctx.globalAlpha = HALO_ALPHA;
           ctx.fillStyle = HALO_COLORS[tone] || g.color;
@@ -240,8 +251,10 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
           ctx.fillStyle = g.color;
         }
         ctx.fillText(g.ch, x * cellW, py);
+        if (SCENE_SHADOW) ctx.shadowBlur = 0;
       }
     }
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
   }
 
