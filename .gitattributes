@@ -1,0 +1,6 @@
+# Keep the working tree and the stored blobs byte-identical: the release is
+# published through the GitHub API, which uploads raw file bytes, and a CRLF
+# working copy would then disagree with the LF blob git wrote.
+* text=auto eol=lf
+*.png binary
+*.zip binary
