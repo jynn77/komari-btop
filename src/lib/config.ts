@@ -8,7 +8,7 @@ export const VERSION = (manifest as { version?: string }).version ?? "0.0.0"
 
 export type Config = {
   site_title: string
-  color_mode: "dark" | "light"
+  color_mode: "dark" | "light" | "auto"
   light_tone: "lavender" | "paper"
   show_aggregate: boolean
   footer: string
@@ -16,6 +16,7 @@ export type Config = {
   show_ping: boolean
   ping_hours: "1" | "6" | "24"
   pond: boolean
+  mobile_bg: "full" | "no_koi" | "none"
   pond_water: "faint" | "normal" | "bold"
   /** Water inside a meter's empty half: the pond's own, or a deeper ink of its own. */
   pond_pane: "normal" | "own"

@@ -25,7 +25,22 @@ export default function App() {
   const nodes = DEMO ? demoNodes : live.nodes
   const error = DEMO ? null : live.error
   const [config, setConfig] = useState<Config>(() => cachedConfig() ?? DEFAULTS)
-  const [palette, setPalette] = useState<"dark" | "light">(config.color_mode)
+  const [systemDark, setSystemDark] = useState(() =>
+    typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches,
+  )
+  // `p` / the topbar button override the configured palette for this session.
+  const [override, setOverride] = useState<"dark" | "light" | null>(null)
+  const [narrow, setNarrow] = useState(() =>
+    typeof matchMedia === "function" && matchMedia("(max-width: 768px)").matches,
+  )
+  // Only a concrete dark/light reaches the CSS and the pond engine: `auto` is
+  // resolved against the OS preference here.
+  const palette: "dark" | "light" = override
+    ?? (config.color_mode === "auto" ? (systemDark ? "dark" : "light") : config.color_mode)
+  const modeLabel = override ? palette : config.color_mode === "auto" ? "auto" : palette
+  const togglePalette = useCallback(() => {
+    setOverride((cur) => ((cur ?? palette) === "dark" ? "light" : "dark"))
+  }, [palette])
   const [siteName, setSiteName] = useState("Komari Monitor")
   const [me, setMe] = useState<KMe | null>(null)
   const [view, setView] = useState<View>("fleet")
@@ -38,7 +53,7 @@ export default function App() {
     measureCharGrid()
     void loadConfig().then((cfg) => {
       setConfig(cfg)
-      setPalette(cfg.color_mode)
+      setOverride(null)
     })
     if (!DEMO) {
       void api<KPublic["data"]>("/public").then((d) => { if (d?.sitename) setSiteName(d.sitename) }).catch(() => {})
@@ -46,6 +61,23 @@ export default function App() {
     }
     const timer = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(timer)
+  }, [])
+
+  // `auto` follows the OS theme live, and the narrow-screen background rule
+  // follows the viewport live (rotating a phone, resizing a window). A manual
+  // palette override wins until reload, so a system change never yanks it back.
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return
+    const dark = matchMedia("(prefers-color-scheme: dark)")
+    const width = matchMedia("(max-width: 768px)")
+    const onDark = (e: MediaQueryListEvent) => setSystemDark(e.matches)
+    const onWidth = (e: MediaQueryListEvent) => setNarrow(e.matches)
+    dark.addEventListener("change", onDark)
+    width.addEventListener("change", onWidth)
+    return () => {
+      dark.removeEventListener("change", onDark)
+      width.removeEventListener("change", onWidth)
+    }
   }, [])
 
   // The palette has to be published on <html>: `body` draws its own background
@@ -76,7 +108,7 @@ export default function App() {
       }
       if (e.key === "p" || e.key === "P") {
         e.preventDefault()
-        setPalette((v) => (v === "dark" ? "light" : "dark"))
+        togglePalette()
         return
       }
       if (e.key === "Escape") {
@@ -98,7 +130,7 @@ export default function App() {
     }
     addEventListener("keydown", onKey)
     return () => removeEventListener("keydown", onKey)
-  }, [list.length, go])
+  }, [list.length, go, togglePalette])
 
   // Series for the two single-host views. Fleet never pays for them.
   const focused = view === "fleet" ? null : node ?? null
@@ -112,10 +144,14 @@ export default function App() {
   }, [node, view, siteName, config.site_title])
 
   const online = list.filter((n) => n.online).length
+  // Narrow screens: `none` puts the pond away entirely, `no_koi` keeps the
+  // water but leaves the fish out. Desktops always see the full scene.
+  const hideKoi = narrow && config.mobile_bg !== "full"
+  const pondShow = config.pond && !(narrow && config.mobile_bg === "none")
 
   return (
     <div className="terminal-app" data-mode={palette}>
-      <PondBackground show={config.pond} follow={config.koi_follow} charMode water={config.pond_water} koi={config.pond_koi} pane={config.pond_pane} />
+      <PondBackground show={pondShow} follow={config.koi_follow} charMode water={config.pond_water} koi={config.pond_koi} pane={config.pond_pane} hideKoi={hideKoi} />
       {config.crt && (
         <>
           <div className="crt-scanlines" aria-hidden />
@@ -143,8 +179,8 @@ export default function App() {
             <span className="t-dim">v{VERSION}</span>
           </div>
           <div className="topbar-meta">
-            <button type="button" className="link-btn" onClick={() => setPalette((v) => (v === "dark" ? "light" : "dark"))}>
-              [p] {palette}
+            <button type="button" className="link-btn" onClick={togglePalette}>
+              [p] {modeLabel}
             </button>
             {me?.logged_in ? <a className="link-btn" href="/admin">[admin]</a> : null}
             <span className={error ? "t-hot" : "t-ok"}>{error ? "× link down" : "● live"}</span>

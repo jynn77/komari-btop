@@ -23,6 +23,8 @@ export type KoiOptions = {
   koi?: number
   /** Water inside a meter's empty half: the pond's own (`normal`) or deeper ink (`own`). */
   paneMode?: "normal" | "own"
+  /** Narrow-screen `no_koi`: draw the water field but no swimmers. */
+  hideKoi?: boolean
 }
 
 export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): () => void {
@@ -30,7 +32,7 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
   let handle: PondHandle | null = null
   let mask: CharMask | null = null
   const cleanups: (() => void)[] = []
-  const { followMouse = false, charMode = false, water = 1, koi = 1, paneMode = "own" } = options
+  const { followMouse = false, charMode = false, water = 1, koi = 1, paneMode = "own", hideKoi = false } = options
 
   void loadEngine().then((mod) => {
     if (stopped) return
@@ -67,7 +69,11 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
       // The koi are one more layer of text. At full size their `#` blocks are
       // the only large shapes on the plane, which is what makes them read as
       // fish at all — shrunken they turn into confetti between the glyphs.
-      scene: (cols, rows) => new mod.KoiSim(cols, rows, cols < 64 ? 0.6 : charMode ? 1 : 1.1),
+      // A plain Pond has no `cell()` layer, so the renderer paints only the
+      // surface glyphs: narrow-screen `no_koi` keeps the water, drops the fish.
+      scene: hideKoi
+        ? (cols, rows) => new mod.Pond(cols, rows)
+        : (cols, rows) => new mod.KoiSim(cols, rows, cols < 64 ? 0.6 : charMode ? 1 : 1.1),
       className: "koi",
       fps: 30,
       maxDpr: 1.5,

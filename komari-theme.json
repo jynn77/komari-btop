@@ -2,7 +2,7 @@
   "name": "komari-btop",
   "short": "btop-char",
   "description": "btop++ 风格的全字符监控看板：十字框线面板、盲文点阵波形、分段量表与热键状态栏，含 fleet / monitor / details 三个视图。 / A btop++-style dashboard built entirely from monospace characters, with fleet, monitor and details views.",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "author": "jynn77",
   "url": "https://github.com/jynn77/komari-btop",
   "preview": "preview.png",
@@ -17,9 +17,9 @@
         "help": "显示在顶部状态条左侧，留空则使用站点名称"
       },
       {
-        "key": "color_mode", "type": "select", "default": "dark", "options": "dark,light",
+        "key": "color_mode", "type": "select", "default": "dark", "options": "dark,light,auto",
         "name": { "zh-CN": "终端配色", "en": "Terminal palette" },
-        "help": "dark=深黑底霓虹青；light=纸张配色（淡灰紫纸或暖白纸，见下一项）。访客点击顶栏 [palette] 也能临时切换"
+        "help": "dark=深黑底霓虹青；light=纸张配色（淡灰紫纸或暖白纸，见下一项）；auto=跟随系统深色/浅色偏好，切换系统主题时页面实时换色。访客点击顶栏 [palette] 也能临时切换"
       },
       {
         "key": "light_tone", "type": "select", "default": "lavender", "options": "lavender,paper",
@@ -58,6 +58,11 @@
         "key": "pond", "type": "switch", "default": true,
         "name": { "zh-CN": "灵鲤水面", "en": "Koi pond" },
         "help": "面板下方流动的字符水面与锦鲤，与文字共用同一张字符网格；关闭后为纯终端黑底"
+      },
+      {
+        "key": "mobile_bg", "type": "select", "default": "no_koi", "options": "full,no_koi,none",
+        "name": { "zh-CN": "窄屏背景", "en": "Narrow-screen background" },
+        "help": "手机或窄屏（≤768px）时背景如何显示：full=全局，水面与鱼都显示；no_koi=只留水面、不显示鱼（默认）；none=水面和鱼都不显示。宽屏不受影响"
       },
       {
         "key": "pond_water", "type": "select", "default": "normal", "options": "faint,normal,bold",
