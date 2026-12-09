@@ -33,14 +33,20 @@ const BG_PAPER = "#f7f5f1";
 // water read as teal lawn instead of the source site's quiet grey water.
 export const AMBIENT_CP = [0x78 /* x */, 0x2b /* + */, 0x3b /* ; */, 0x3a /* : */];
 const AMBIENT_DARK = ["#4c4c4c", "#343434", "#242424", "#181818"];
-// On paper the same rule reads inverted: band 0 has to be the most present, so
-// the ramp runs dark → faint instead of faint → bright. On a light sheet the
-// calm field is barely a texture — a dense field of visible `x` out-shouts the
-// metrics, so these sit only a step or two off the paper.
-// The calm field carries the same water tint as the body it floats on — a grey
-// ramp on a blue pond reads as dust on the surface.
-const AMBIENT_LAVENDER = ["#a6c0ce", "#b6cad5", "#c5d5dd", "#d3dfe5"];
-const AMBIENT_PAPER = ["#c9d5d6", "#d4dee0", "#e0e7e9", "#ecf0f1"];
+// On a light sheet the calm field is barely a texture: a dense field of
+// visible `x` out-shouts the metrics, so these sit only a step or two off the
+// paper. It carries the water's tint — a grey ramp on a blue pond reads as dust.
+// The faintest band (`:`) is fully transparent: the glyph writes no pixel at
+// all, so it melts into the veiled sheet exactly. Matching a computed hex to
+// the browser's alpha compositing is off by 1/255 on some sheets; transparency
+// cannot drift when the paper or veil alpha changes.
+// Both paper sheets use a dark-to-near-floor ramp measured against the sheet
+// *after* the veil (lavender #b9c9d5, paper #c4d4d9). The old bands sat above
+// their floor — especially paper's — which turned the calm field into a sheet
+// of white `;:` specks; every band is now at or below the floor, so the water
+// reads as clear ink rather than froth. Same rule as komari-asciiterm.
+const AMBIENT_LAVENDER = ["#a6c0ce", "#b6cad5", "#c5d5dd", "transparent"];
+const AMBIENT_PAPER = ["#b1cbd2", "#bccdd3", "#c1d2d7", "transparent"];
 // [patch] Water seen through a slot — the empty half of a meter. The calm field
 // is deliberately almost the same colour as the sheet, which is right for a
 // background but wrong for a 14-cell window: inside a bar the water has to be
@@ -94,7 +100,9 @@ let TUNING: PondTuning = { water: 1, koi: 1 };
 
 const parse = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 function toward(hex: string, floor: string, t: number): string {
-  if (t === 1) return hex;
+  // A transparent ambient band has no RGB to interpolate: keep it transparent
+  // at any surface strength instead of letting parse() produce #NaNNaNNaN.
+  if (t === 1 || hex === "transparent") return hex;
   const [r1, g1, b1] = parse(hex);
   const [r2, g2, b2] = parse(floor);
   const ch = (a: number, b: number) => Math.max(0, Math.min(255, Math.round(b + (a - b) * t)));
