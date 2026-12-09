@@ -28,19 +28,22 @@ export default function App() {
   const [systemDark, setSystemDark] = useState(() =>
     typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches,
   )
-  // `p` / the topbar button override the configured palette for this session.
-  const [override, setOverride] = useState<"dark" | "light" | null>(null)
+  // `p` / the topbar button cycle through the three modes for this session.
+  const [override, setOverride] = useState<"dark" | "light" | "auto" | null>(null)
   const [narrow, setNarrow] = useState(() =>
     typeof matchMedia === "function" && matchMedia("(max-width: 768px)").matches,
   )
   // Only a concrete dark/light reaches the CSS and the pond engine: `auto` is
-  // resolved against the OS preference here.
-  const palette: "dark" | "light" = override
-    ?? (config.color_mode === "auto" ? (systemDark ? "dark" : "light") : config.color_mode)
-  const modeLabel = override ? palette : config.color_mode === "auto" ? "auto" : palette
+  // resolved against the OS preference here. The override can also be `auto`,
+  // which re-attaches the page to the system theme without a reload.
+  const mode: "dark" | "light" | "auto" = override ?? config.color_mode
+  const palette: "dark" | "light" = mode === "auto" ? (systemDark ? "dark" : "light") : mode
   const togglePalette = useCallback(() => {
-    setOverride((cur) => ((cur ?? palette) === "dark" ? "light" : "dark"))
-  }, [palette])
+    setOverride((cur) => {
+      const m = cur ?? config.color_mode
+      return m === "dark" ? "light" : m === "light" ? "auto" : "dark"
+    })
+  }, [config.color_mode])
   const [siteName, setSiteName] = useState("Komari Monitor")
   const [me, setMe] = useState<KMe | null>(null)
   const [view, setView] = useState<View>("fleet")
@@ -180,7 +183,7 @@ export default function App() {
           </div>
           <div className="topbar-meta">
             <button type="button" className="link-btn" onClick={togglePalette}>
-              [p] {modeLabel}
+              [p] {mode}
             </button>
             {me?.logged_in ? <a className="link-btn" href="/admin">[admin]</a> : null}
             <span className={error ? "t-hot" : "t-ok"}>{error ? "× link down" : "● live"}</span>
