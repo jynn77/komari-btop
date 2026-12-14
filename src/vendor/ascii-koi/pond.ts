@@ -31,7 +31,18 @@ const BG_PAPER = "#f7f5f1";
 // darkest-last, so `x` carries #4c4c4c and `:` the faint #181818. Tinting it
 // green (or flipping the order so `;` is brightest) is what made this theme's
 // water read as teal lawn instead of the source site's quiet grey water.
-export const AMBIENT_CP = [0x78 /* x */, 0x2b /* + */, 0x3b /* ; */, 0x3a /* : */];
+// Two ambient glyph sets, both four tone bands (0 = strongest). `classic` is
+// xiao.sh's older `x + ; :` field — what this theme has shipped since v1.0.0.
+// `braille` is the newer site's `⠿ ⠶ ⠒ ⠂` dot field (app.js: Li). A live binding
+// so a settings change can swap the field without reloading the page; the
+// renderer rebuilds its glyph table through setWaterGlyphs().
+export type AmbientGlyphs = "classic" | "braille";
+const AMBIENT_CP_CLASSIC = [0x78 /* x */, 0x2b /* + */, 0x3b /* ; */, 0x3a /* : */];
+const AMBIENT_CP_BRAILLE = [0x283f /* ⠿ */, 0x2836 /* ⠶ */, 0x2812 /* ⠒ */, 0x2802 /* ⠂ */];
+export let AMBIENT_CP = AMBIENT_CP_CLASSIC;
+export function setAmbientGlyphs(kind: AmbientGlyphs): void {
+  AMBIENT_CP = kind === "braille" ? AMBIENT_CP_BRAILLE : AMBIENT_CP_CLASSIC;
+}
 const AMBIENT_DARK = ["#4c4c4c", "#343434", "#242424", "#181818"];
 // On a light sheet the calm field is barely a texture: a dense field of
 // visible `x` out-shouts the metrics, so these sit only a step or two off the

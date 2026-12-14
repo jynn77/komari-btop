@@ -22,6 +22,9 @@ export type Config = {
   pond_pane: "normal" | "own"
   pond_koi: "off" | "faint" | "normal" | "bold"
   koi_follow: boolean
+  water_glyphs: "classic" | "braille"
+  show_lily: boolean
+  koi_size: number
   crt: boolean
 }
 

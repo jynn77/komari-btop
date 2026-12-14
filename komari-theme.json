@@ -2,7 +2,7 @@
   "name": "komari-btop",
   "short": "btop-char",
   "description": "btop++ 风格的全字符监控看板：十字框线面板、盲文点阵波形、分段量表与热键状态栏，含 fleet / monitor / details 三个视图。 / A btop++-style dashboard built entirely from monospace characters, with fleet, monitor and details views.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "jynn77",
   "url": "https://github.com/jynn77/komari-btop",
   "preview": "preview.png",
@@ -83,6 +83,22 @@
         "key": "koi_follow", "type": "switch", "default": true,
         "name": { "zh-CN": "灵鲤点击追逐", "en": "Koi chase clicks" },
         "help": "点击水面任意位置，灵鲤游向该点，到达后自由游动"
+      },
+      {
+        "key": "water_glyphs", "type": "select", "default": "classic", "options": "classic,braille",
+        "name": { "zh-CN": "水面底纹字符", "en": "Water field glyphs" },
+        "help": "classic=xiao.sh 旧版的 x + ; : 字符水面（默认）；braille=新版 xiao.sh 的 ⠿ ⠶ ⠒ ⠂ 盲文点阵水面。只换静态底纹字形，锦鲤、涟漪与配色不变"
+      },
+      {
+        "key": "show_lily", "type": "switch", "default": false,
+        "name": { "zh-CN": "显示荷叶", "en": "Show lily pads" },
+        "help": "水面上的三片荷叶与一朵荷花，锦鲤会从荷叶下游过；默认关闭，开启后只多出荷叶与荷花"
+      },
+      {
+        "key": "koi_size", "type": "number", "default": 1,
+        "min": 0.5, "max": 2,
+        "name": { "zh-CN": "锦鲤大小", "en": "Koi size" },
+        "help": "锦鲤整体大小的倍率：1 为默认，一大一小；调大更饱满、调小更灵巧"
       },
       {
         "key": "crt", "type": "switch", "default": true,

@@ -195,6 +195,9 @@ export class KoiSim implements Scene {
   // click on the water sets a chase point that the koi swim to, then resume
   // wandering; a new click replaces the point. Read fresh each frame.
   followMouse: boolean = false;
+  // [patch] Host-configurable toggle (theme setting `show_lily`). Read fresh
+  // each frame so toggling it never rebuilds the scene or resets the koi.
+  showLily: boolean = false;
   // [patch] Cursor-in-pond position in cell space; only used for wake splashes
   // and (in follow mode) as a proximity check. The chase target is in pixel
   // (half-row) space, matching the koi spine.
@@ -519,36 +522,38 @@ export class KoiSim implements Scene {
     }
 
     // lily pads: drawn AFTER koi (so koi swim under them), gently bobbing, with a flower
-    const padTime = this.koi[0]?.s ?? 0;
-    LILY_PADS.forEach((p, i) => {
-      const cxp = p.fx * PW;
-      const cyp = p.fy * PH + Math.sin(padTime * 1.4 + i) * 0.35;
-      // draw the pad as a disk MINUS the wedge — the notch is never painted, so koi
-      // (drawn earlier) stay visible through the cut instead of being erased
-      const r2 = p.r * p.r;
-      const y0 = Math.max(0, Math.floor(cyp - p.r));
-      const y1 = Math.min(PH - 1, Math.ceil(cyp + p.r));
-      const x0 = Math.max(0, Math.floor(cxp - p.r));
-      const x1 = Math.min(PW - 1, Math.ceil(cxp + p.r));
-      for (let yy = y0; yy <= y1; yy += 1)
-        for (let xx = x0; xx <= x1; xx += 1) {
-          const dx = xx - cxp;
-          const dy = yy - cyp;
-          if (dx * dx + dy * dy > r2) continue;
-          let diff = Math.atan2(dy, dx) - p.notch;
-          while (diff > Math.PI) diff -= 2 * Math.PI;
-          while (diff < -Math.PI) diff += 2 * Math.PI;
-          if (Math.abs(diff) < p.notchW) continue; // skip the wedge → leave koi/water
-          buf[yy * PW + xx] = C_PAD;
+    if (this.showLily) {
+      const padTime = this.koi[0]?.s ?? 0;
+      LILY_PADS.forEach((p, i) => {
+        const cxp = p.fx * PW;
+        const cyp = p.fy * PH + Math.sin(padTime * 1.4 + i) * 0.35;
+        // draw the pad as a disk MINUS the wedge — the notch is never painted, so koi
+        // (drawn earlier) stay visible through the cut instead of being erased
+        const r2 = p.r * p.r;
+        const y0 = Math.max(0, Math.floor(cyp - p.r));
+        const y1 = Math.min(PH - 1, Math.ceil(cyp + p.r));
+        const x0 = Math.max(0, Math.floor(cxp - p.r));
+        const x1 = Math.min(PW - 1, Math.ceil(cxp + p.r));
+        for (let yy = y0; yy <= y1; yy += 1)
+          for (let xx = x0; xx <= x1; xx += 1) {
+            const dx = xx - cxp;
+            const dy = yy - cyp;
+            if (dx * dx + dy * dy > r2) continue;
+            let diff = Math.atan2(dy, dx) - p.notch;
+            while (diff > Math.PI) diff -= 2 * Math.PI;
+            while (diff < -Math.PI) diff += 2 * Math.PI;
+            if (Math.abs(diff) < p.notchW) continue; // skip the wedge → leave koi/water
+            buf[yy * PW + xx] = C_PAD;
+          }
+        // flower on the one designated pad: 5 petals + center
+        if (p.flower) {
+          for (let k = 0; k < 5; k += 1) {
+            const a = (k * 2 * Math.PI) / 5 - 1.2;
+            disk(cxp + Math.cos(a) * 2.4, cyp + Math.sin(a) * 2.4, 1.4, C_PETAL);
+          }
+          disk(cxp, cyp, 1.3, C_FLOWER);
         }
-      // flower on the one designated pad: 5 petals + center
-      if (p.flower) {
-        for (let k = 0; k < 5; k += 1) {
-          const a = (k * 2 * Math.PI) / 5 - 1.2;
-          disk(cxp + Math.cos(a) * 2.4, cyp + Math.sin(a) * 2.4, 1.4, C_PETAL);
-        }
-        disk(cxp, cyp, 1.3, C_FLOWER);
-      }
-    });
+      });
+    }
   }
 }

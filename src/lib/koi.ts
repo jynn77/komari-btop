@@ -25,6 +25,12 @@ export type KoiOptions = {
   paneMode?: "normal" | "own"
   /** Narrow-screen `no_koi`: draw the water field but no swimmers. */
   hideKoi?: boolean
+  /** Ambient water field: xiao.sh's older `x + ; :` or the newer braille dots. */
+  waterGlyphs?: "classic" | "braille"
+  /** Draw the lily pads and flower on the pond (default false). */
+  showLily?: boolean
+  /** Overall koi size multiplier (default 1). */
+  koiSize?: number
 }
 
 export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): () => void {
@@ -32,7 +38,7 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
   let handle: PondHandle | null = null
   let mask: CharMask | null = null
   const cleanups: (() => void)[] = []
-  const { followMouse = false, charMode = false, water = 1, koi = 1, paneMode = "own", hideKoi = false } = options
+  const { followMouse = false, charMode = false, water = 1, koi = 1, paneMode = "own", hideKoi = false, waterGlyphs = "classic", showLily = false, koiSize = 1 } = options
 
   void loadEngine().then((mod) => {
     if (stopped) return
@@ -53,6 +59,9 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
       mod.setWaterTheme(mode)
       mod.setPaneMode(paneMode)
       mod.setPondTuning({ water, koi })
+      mod.setAmbientGlyphs(waterGlyphs)
+      // The glyph tables snapshot AMBIENT_CP, so setAmbientGlyphs must come
+      // before this rebuild — otherwise a glyph switch leaves the old field.
       mod.setWaterGlyphs()
     }
     applyTheme()
@@ -73,7 +82,11 @@ export function startKoi(canvas: HTMLCanvasElement, options: KoiOptions = {}): (
       // surface glyphs: narrow-screen `no_koi` keeps the water, drops the fish.
       scene: hideKoi
         ? (cols, rows) => new mod.Pond(cols, rows)
-        : (cols, rows) => new mod.KoiSim(cols, rows, cols < 64 ? 0.6 : charMode ? 1 : 1.1),
+        : (cols, rows) => {
+            const sim = new mod.KoiSim(cols, rows, (cols < 64 ? 0.6 : charMode ? 1 : 1.1) * koiSize)
+            sim.showLily = showLily
+            return sim
+          },
       className: "koi",
       fps: 30,
       maxDpr: 1.5,

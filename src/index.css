@@ -155,18 +155,26 @@ body {
 /* On paper the pond is pale grey ink, not a wash: a light multiply turned the
    whole page into a grey fog that swallowed the text. */
 [data-mode="light"] .pond-canvas { opacity: 0.9; }
-[data-mode="light"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 66%, rgba(76,58,96,0.12) 100%); }
-[data-mode="light"][data-tone="paper"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 66%, rgba(38,58,52,0.10) 100%); }
-[data-mode="light"] .crt-scanlines { display: none; }
+/* xiao.sh's CRT is a full-screen overlay above the text: scanlines 0.32 and
+   vignette 0.45 on ink. On paper black lines turn the sheet into grey fog, so
+   the light sheets use their own ink at the same visible strength. */
+[data-mode="light"] .crt-scanlines {
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 1px, rgba(76,58,96,0.26) 2px);
+}
+[data-mode="light"][data-tone="paper"] .crt-scanlines {
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 1px, rgba(38,58,52,0.24) 2px);
+}
+[data-mode="light"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 65%, rgba(76,58,96,0.22) 100%); }
+[data-mode="light"][data-tone="paper"] .crt-vignette { background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 65%, rgba(38,58,52,0.20) 100%); }
 
 .crt-scanlines, .crt-vignette { position: fixed; inset: 0; pointer-events: none; }
 .crt-scanlines {
   z-index: 20;
-  background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 1px, rgba(0,0,0,0.2) 2px);
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 1px, rgba(0,0,0,0.32) 2px);
 }
 .crt-vignette {
   z-index: 19;
-  background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.45) 100%);
+  background: radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.45) 100%), rgba(67,240,138,0.04);
 }
 
 /* ---- shell ------------------------------------------------------------- */
@@ -305,7 +313,16 @@ body {
 .meter { display: inline-flex; align-items: baseline; white-space: pre; }
 .meter-bracket { color: var(--frame); }
 .meter-track { color: var(--m-track); }
-.meter-fill { color: var(--m-ok); }
+/* `▆` is a lower-three-quarters block: baseline alignment sinks its ink to the
+   bottom of the cell, below the label and brackets. Nudge just the glyph up so
+   the band reads centred. Relative offset leaves layout, the character grid and
+   the water-pane track untouched. */
+/* `▆` is a lower-three-quarters block: baseline alignment sinks its ink to the
+   bottom of the cell, below the label and brackets. Nudge just the glyph up so
+   the band reads centred; text-shadow grows each glyph 1px right in its own ink
+   to close the seam some monospace faces leave between adjacent `▆`. Relative
+   offset leaves layout, the character grid and the water-pane track untouched. */
+.meter-fill { color: var(--m-ok); position: relative; top: -2px; text-shadow: 1px 0 0 currentColor; }
 .meter[data-tier="1"] .meter-fill { color: var(--m-cool); }
 .meter[data-tier="2"] .meter-fill { color: var(--m-warn); }
 .meter[data-tier="3"] .meter-fill { color: var(--m-hot); }
@@ -447,8 +464,12 @@ body {
 .row-caret { color: var(--accent); }
 .c-reg { color: var(--muted); }
 .c-meters { min-width: 0; }
-.c-net { font-variant-numeric: tabular-nums; color: var(--muted); }
-.c-net b + b { margin-left: 2ch; }
+/* rx / tx each own a fixed share of the net column, both right-aligned, so the
+   numbers and their units line up row to row — the header uses the same two
+   cells. Offline rows still fill both so the columns never shift. */
+.c-net { font-variant-numeric: tabular-nums; color: var(--muted); display: flex; gap: 1ch; }
+.c-net > b, .c-net > span { flex: 1 1 0; min-width: 0; text-align: right; }
+.c-net > b { font-weight: 400; }
 .c-load { color: var(--muted); font-variant-numeric: tabular-nums; }
 .c-up { color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
 

@@ -88,7 +88,7 @@ export function HostsView({ nodes, selected, onSelect, onOpen, showAggregate, er
               <span className="c-mem">mem</span>
               <span className="c-disk">disk</span>
             </div>
-            <span className="c-net">net ↓ / ↑</span>
+            <span className="c-net"><span>↓ rx</span><span>↑ tx</span></span>
             <span className="c-load">load</span>
             <span className="c-up">up</span>
           </div>
@@ -122,12 +122,8 @@ export function HostsView({ nodes, selected, onSelect, onOpen, showAggregate, er
                   <span className="c-disk" data-label="d"><Meter value={disk} width={meter} showValue /></span>
                 </div>
                 <span className="c-net">
-                  {m ? (
-                    <>
-                      <b className="t-down">↓{speed(m.net_rx).replace("/s", "")}</b>
-                      <b className="t-up">↑{speed(m.net_tx).replace("/s", "")}</b>
-                    </>
-                  ) : <span className="t-dim">--</span>}
+                  <b className={m ? "t-down" : "t-dim"}>{m ? `↓${speed(m.net_rx).replace("/s", "")}` : "--"}</b>
+                  <b className={m ? "t-up" : "t-dim"}>{m ? `↑${speed(m.net_tx).replace("/s", "")}` : "--"}</b>
                 </span>
                 <span className="c-load">{m ? m.load[0].toFixed(2) : "--"}</span>
                 <span className="c-up">{m ? uptime(m.uptime) : node.online ? "--" : "down"}</span>
